@@ -2,6 +2,28 @@
 
 Forestask (Florestarefa) is a student-friendly Progressive Web Application (PWA) that doubles as a Learning Management System (LMS) for school staff. With its gamified elements, students can grow their own forest by completing assignments early and earning extra leafycoins, which they can trade for items such as fertilizers, decoration items, and even a barn.
 
+## New Vite app
+
+`apps/vite` contains the new app and its local student demo. The legacy
+Create React App client remains in `apps/client`.
+
+- [Forestask Vite](https://forestask-vite.vercel.app/) is the new app’s deployment.
+- [Florestarefa](https://florestarefa.vercel.app/) is the separate legacy
+  deployment. Sign-in and profile routes are in that app, not the Vite demo.
+
+To try the new flow locally:
+
+```sh
+corepack pnpm@8.15.9 install --frozen-lockfile
+corepack pnpm@8.15.9 --filter vite dev
+```
+
+Open the Vite URL and choose **Try the student demo**. The sample assignments
+and any tasks you add are saved in that browser only. See the
+[product roadmap](ROADMAP.md) for what is available now and what comes next.
+The older feature list and pipeline below describe the legacy project vision,
+not the features currently shipped in the Vite app.
+
 ## Features for Students
 
 - Grow your own forest from nothing! Plant seeds and watch them grow into trees and flowers into a beautiful sprawling forest by completing your assignments early.
@@ -92,7 +114,7 @@ Florestarefa is built using the MERN (MongoDB, Express, React, Node.js) stack an
 - [ ] Set up continuous integration and deployment (CI/CD) pipelines for automated deployment and updates.
 
 
-## Future Development
+## Earlier ideas
 
 I plan to add features such as:
 
