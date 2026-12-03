@@ -11,6 +11,9 @@ Create React App client remains in `apps/client`.
 - [Florestarefa](https://florestarefa.vercel.app/) is the separate legacy
   deployment. Sign-in and profile routes are in that app, not the Vite demo.
 
+The root `pnpm-lock.yaml` is the sole lockfile for all workspaces. CI, Vercel,
+and Render install from it; do not regenerate per-app npm lockfiles.
+
 To try the new flow locally:
 
 ```sh
