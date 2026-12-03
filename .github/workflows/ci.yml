@@ -30,7 +30,7 @@ jobs:
         run: corepack pnpm@8.15.9 --filter vite build
 
   legacy:
-    name: Legacy client production build
+    name: Legacy client build and server smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,3 +50,5 @@ jobs:
           # Match the legacy deploy: report existing CRA warnings without failing the build.
           CI: "false"
         run: corepack pnpm@8.15.9 --filter florestarefa build
+      - name: Check the server GraphQL schema without credentials
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/graphql/schema/smoke.test.ts
