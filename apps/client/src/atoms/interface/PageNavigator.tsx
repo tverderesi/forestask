@@ -5,11 +5,19 @@ import { StepProps } from "../../types/Types";
 import RegisterContext from "../../context/RegisterContext";
 import useHandlePageChange from "../../hooks/useHandlePageChange";
 
-export const PageNavigator: React.FC<StepProps> = ({
+type PageNavigatorProps = StepProps & {
+  currentPage?: number;
+  setCurrentPage?: React.Dispatch<React.SetStateAction<number>>;
+};
+
+export const PageNavigator: React.FC<PageNavigatorProps> = ({
   steps = false,
   totalPages = typeof steps !== "boolean" && steps.length,
+  currentPage: controlledPage,
+  setCurrentPage,
 }) => {
-  const { currentPage, dispatch } = useContext(RegisterContext);
+  const { currentPage: registrationPage, dispatch } = useContext(RegisterContext);
+  const currentPage = controlledPage ?? registrationPage;
 
   const handleBack = useHandlePageChange("-", dispatch);
   const handleNext = useHandlePageChange("+", dispatch);
@@ -25,7 +33,7 @@ export const PageNavigator: React.FC<StepProps> = ({
       <button
         className={buttonClasses}
         disabled={currentPage === 1}
-        onClick={handleBack}
+        onClick={setCurrentPage ? () => setCurrentPage((page) => page - 1) : handleBack}
       >
         <FaArrowLeft />
       </button>
@@ -33,7 +41,7 @@ export const PageNavigator: React.FC<StepProps> = ({
       <button
         className={buttonClasses}
         disabled={currentPage === totalPages}
-        onClick={handleNext}
+        onClick={setCurrentPage ? () => setCurrentPage((page) => page + 1) : handleNext}
       >
         <FaArrowRight />
       </button>

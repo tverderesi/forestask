@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { useMutation } from "@apollo/client";
 import { PageNavigator } from "../atoms/interface/PageNavigator";
 import { RoleSelect } from "../components/RegisterForm/RoleSelect";
@@ -18,12 +18,7 @@ export default function Register() {
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    console.log(errors)
-  }, [errors])
-
   const onSubmit = (data) => {
-    console.log(data)
     addUser({
       variables: {
         registerInput: {
@@ -43,10 +38,11 @@ export default function Register() {
       navigate("/test", { replace: true });
     },
     onError(err) {
-      console.log(err)
-      const graphQLErrors = err.graphQLErrors[0].extensions.exception.errors;
-      setErrors(graphQLErrors);
-     
+      const exception = err.graphQLErrors[0]?.extensions?.exception;
+      const fieldErrors = exception && typeof exception === "object" && "errors" in exception
+        ? exception.errors
+        : undefined;
+      setErrors(fieldErrors ?? { general: "Registration failed." });
     },
   });
 

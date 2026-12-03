@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { PageNavigator } from "../../atoms/interface/PageNavigator";
-import Logo from "../../atoms/Logo";
 
 function CardListTop() {
   // Styling
@@ -17,11 +16,10 @@ function CardListTop() {
       </p>
       <div className="absolute w-[calc(100%-2.5rem)] justify-center self-center ">
         <PageNavigator
-          color="translucent"
+          steps={[]}
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalPages={totalPages}
-          height={"100%"}
         />
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { Server } from "atoms/svgs/Server";
+import { Server } from "../atoms/svgs/Server";
 
 export function TechStack() {
   return (
