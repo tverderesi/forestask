@@ -1,7 +1,7 @@
 /* Preserve the old loader rhythm: an initial two-second wait, then a
    two-second grow/hold/fade followed by two seconds of rest. The trunk
    precedes the lower and upper crowns by 200 and 400 ms. */
-.forest-tree-illustration[data-motion="play"] path {
+.forest-tree-illustration[data-motion="play"] :where(path) {
   opacity: 0;
   animation-duration: 4s;
   animation-delay: 2s;
@@ -10,28 +10,28 @@
   animation-fill-mode: both;
 }
 
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__ground {
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__ground) {
   animation-name: forest-tree-ground;
 }
 
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__trunk {
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__trunk) {
   animation-name: forest-tree-trunk;
   transform-box: fill-box;
   transform-origin: bottom;
 }
 
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__lower-crown,
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__upper-crown {
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__lower-crown),
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__upper-crown) {
   animation-name: forest-tree-crown;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__lower-crown {
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__lower-crown) {
   animation-delay: 2.2s;
 }
 
-.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__upper-crown {
+.forest-tree-illustration[data-motion="play"] :where(.forest-tree-illustration__upper-crown) {
   animation-delay: 2.4s;
 }
 
@@ -71,7 +71,7 @@
     opacity: 1;
   }
 
-  .forest-motion-control {
+  .btn.forest-motion-control {
     display: none;
   }
 }

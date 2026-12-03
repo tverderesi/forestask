@@ -22,7 +22,9 @@ The student demo is not connected to school accounts or MongoDB. The legacy CRA
 client and server remain untouched. The old client’s task cards and XP were
 served by a separate JSON-server-style backend (`REACT_APP_FAKE_SERVER`),
 not by the user/account GraphQL API. No accounts or task records were imported
-or modified.
+or modified. Sign-in and profile routes remain in the separate
+[legacy deployment](https://florestarefa.vercel.app/); the
+[Vite deployment](https://forestask-vite.vercel.app/) is not an account cutover.
 
 ## Next: Make student progress durable
 

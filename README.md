@@ -5,7 +5,13 @@ Forestask (Florestarefa) is a student-friendly Progressive Web Application (PWA)
 ## New Vite app
 
 `apps/vite` contains the new app and its local student demo. The legacy
-Create React App client remains in `apps/client`. To try the new flow locally:
+Create React App client remains in `apps/client`.
+
+- [Forestask Vite](https://forestask-vite.vercel.app/) is the new app’s deployment.
+- [Florestarefa](https://florestarefa.vercel.app/) is the separate legacy
+  deployment. Sign-in and profile routes are in that app, not the Vite demo.
+
+To try the new flow locally:
 
 ```sh
 corepack pnpm@8.15.9 install --frozen-lockfile
