@@ -1,0 +1,72 @@
+/* Preserve the old loader rhythm: a two-second grow/hold/fade, followed by
+   two seconds of rest. The trunk precedes the crowns by 200 and 400 ms. */
+.forest-tree-illustration[data-motion="play"] path {
+  opacity: 0;
+  animation-duration: 4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__ground {
+  animation-name: forest-tree-ground;
+}
+
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__trunk {
+  animation-name: forest-tree-trunk;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__lower-crown,
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__upper-crown {
+  animation-name: forest-tree-crown;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__lower-crown {
+  animation-delay: 200ms;
+}
+
+.forest-tree-illustration[data-motion="play"] .forest-tree-illustration__upper-crown {
+  animation-delay: 400ms;
+}
+
+@keyframes forest-tree-ground {
+  0%, 50%, 100% { opacity: 0; }
+  10%, 40% { opacity: 1; }
+}
+
+@keyframes forest-tree-trunk {
+  0% { opacity: 0; transform: translateY(20%); }
+  10%, 40% { opacity: 1; transform: translateY(0); }
+  50%, 100% { opacity: 0; transform: translateY(0); }
+}
+
+@keyframes forest-tree-crown {
+  0%, 50%, 100% { opacity: 0; transform: translateY(3%) scale(.9); }
+  15%, 40% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.forest-sprite {
+  image-rendering: pixelated;
+  animation: forest-sprite-enter 500ms ease-out both;
+}
+
+@keyframes forest-sprite-enter {
+  from { opacity: 0; transform: translateY(100px) scale(.55); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forest-tree-illustration[data-motion="play"] path,
+  .forest-sprite {
+    animation: none;
+    opacity: 1;
+  }
+
+  .forest-motion-control {
+    display: none;
+  }
+}
