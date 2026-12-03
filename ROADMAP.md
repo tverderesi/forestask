@@ -19,7 +19,10 @@ that experience, not interchangeable loading art.
   view before expanding the reward system.
 
 The student demo is not connected to school accounts or MongoDB. The legacy CRA
-client and server remain untouched.
+client and server remain untouched. The old client’s task cards and XP were
+served by a separate JSON-server-style backend (`REACT_APP_FAKE_SERVER`),
+not by the user/account GraphQL API. No accounts or task records were imported
+or modified.
 
 ## Next: Make student progress durable
 
@@ -28,9 +31,10 @@ client and server remain untouched.
   second tree or duplicate XP.
 - Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
-- Decide what existing live data needs migration before cutover. Verify parity and
-  rollback using non-production fixtures; never import the sample CRA JSON as
-  real student data.
+- Check whether a separately hosted legacy task store contains real records. If
+  it does, require an owner-approved export, map records to verified accounts,
+  and validate counts, deadlines and earned XP in a dry run before importing.
+  Verify rollback and never import the sample CRA JSON as real student data.
 - Launch when signed-in students can resume the same assignments and grove across
   devices, and unauthorised accounts cannot access them.
 
