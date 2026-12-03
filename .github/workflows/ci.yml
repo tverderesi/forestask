@@ -1,0 +1,52 @@
+name: Forestask CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vite:
+    name: Vite tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: corepack pnpm@8.15.9 install --frozen-lockfile
+      - name: Run component tests
+        run: corepack pnpm@8.15.9 --filter vite test --run --minWorkers=1 --maxWorkers=2
+      - name: Type-check and build the demo
+        run: corepack pnpm@8.15.9 --filter vite build
+
+  legacy:
+    name: Legacy client production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: corepack pnpm@8.15.9 install --frozen-lockfile
+      - name: Type-check the legacy client
+        run: corepack pnpm@8.15.9 --filter florestarefa exec tsc --noEmit
+      - name: Build the legacy client
+        env:
+          # Match the legacy deploy: report existing CRA warnings without failing the build.
+          CI: "false"
+        run: corepack pnpm@8.15.9 --filter florestarefa build

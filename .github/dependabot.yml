@@ -1,11 +1,19 @@
 version: 2
 updates:
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/client" # Location of package manifests for the client directory
+  - package-ecosystem: npm
+    directory: "/"
     schedule:
-      interval: "daily"
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      patch-and-minor:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/server" # Location of package manifests for the server directory
+  - package-ecosystem: github-actions
+    directory: "/"
     schedule:
-      interval: "daily"
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
