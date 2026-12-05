@@ -7,6 +7,73 @@ export type Task = {
   xp: number;
 };
 
+export type TaskDetails = Pick<Task, "title" | "subject" | "due">;
+
+export function localDay(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function deadlinesFor(tasks: Task[], today = localDay()) {
+  const dated = tasks
+    .filter(({ completed, due }) => !completed && /^\d{4}-\d{2}-\d{2}$/.test(due))
+    .sort((a, b) => a.due.localeCompare(b.due));
+  return {
+    overdue: dated.filter(({ due }) => due < today),
+    upcoming: dated.filter(({ due }) => due >= today),
+  };
+}
+
+export type AssignmentState = {
+  tasks: Task[];
+  lastDeleted: { task: Task; index: number } | null;
+};
+
+export type AssignmentAction =
+  | { type: "add"; task: Task }
+  | { type: "edit"; id: string; details: TaskDetails }
+  | { type: "complete"; id: string; completed: boolean }
+  | { type: "delete"; id: string }
+  | { type: "undoDelete" }
+  | { type: "dismissUndo" };
+
+export function assignmentReducer(state: AssignmentState, action: AssignmentAction): AssignmentState {
+  switch (action.type) {
+    case "add":
+      return { ...state, tasks: [...state.tasks, action.task] };
+    case "edit":
+      return {
+        ...state,
+        tasks: state.tasks.map((task) => task.id === action.id ? { ...task, ...action.details } : task),
+      };
+    case "complete":
+      return {
+        ...state,
+        tasks: state.tasks.map((task) => task.id === action.id ? { ...task, completed: action.completed } : task),
+      };
+    case "delete": {
+      const index = state.tasks.findIndex(({ id }) => id === action.id);
+      if (index < 0) return state;
+      return {
+        tasks: state.tasks.filter(({ id }) => id !== action.id),
+        lastDeleted: { task: state.tasks[index], index },
+      };
+    }
+    case "undoDelete": {
+      if (!state.lastDeleted) return state;
+      const { task, index } = state.lastDeleted;
+      if (state.tasks.some(({ id }) => id === task.id)) return { ...state, lastDeleted: null };
+      const tasks = [...state.tasks];
+      tasks.splice(index, 0, task);
+      return { tasks, lastDeleted: null };
+    }
+    case "dismissUndo":
+      return { ...state, lastDeleted: null };
+  }
+}
+
 const initialTasks: Task[] = [
   { id: "reading", title: "Read the next chapter", subject: "Literature", due: "", completed: false, xp: 100 },
   { id: "practice", title: "Try five practice problems", subject: "Math", due: "", completed: false, xp: 150 },
