@@ -24,6 +24,10 @@ corepack pnpm@8.15.9 --filter vite dev
 Open the Vite URL and choose **Try the student demo**. The sample assignments
 and any tasks you add are saved in that browser only. See the
 [product roadmap](ROADMAP.md) for what is available now and what comes next.
+The public legacy backend serves health checks only. Its account API is unavailable
+until a verified session and authorization boundary are in place. The Vite demo
+does not use that backend.
+
 The older feature list and pipeline below describe the legacy project vision,
 not the features currently shipped in the Vite app.
 
