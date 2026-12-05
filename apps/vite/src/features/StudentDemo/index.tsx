@@ -1,13 +1,24 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { ForestGrove } from "@/features/Forest/ForestGrove";
 import { Button } from "@/ui/button";
-import { readTasks, saveTasks, treeCountFor } from "./tasks";
+import { AssignmentForm } from "./AssignmentForm";
+import { Deadlines } from "./Deadlines";
+import { assignmentReducer, readTasks, saveTasks, treeCountFor, type TaskDetails } from "./tasks";
 
 const views = ["All", "Open", "Completed"] as const;
 type Filter = (typeof views)[number];
 
 export function StudentDemo() {
-  const [tasks, setTasks] = useState(readTasks);
+  const [{ tasks, lastDeleted }, dispatch] = useReducer(assignmentReducer, undefined, () => ({
+    tasks: readTasks(),
+    lastDeleted: null,
+  }));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const assignmentsTitle = useRef<HTMLHeadingElement>(null);
+  const restoreFocus = useRef<string | null>(null);
   const [filter, setFilter] = useState<Filter>("All");
   const [storageAvailable, setStorageAvailable] = useState(true);
 
@@ -22,23 +33,29 @@ export function StudentDemo() {
     ? tasks
     : tasks.filter((task) => task.completed === (filter === "Completed"));
 
-  function addTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const title = String(data.get("title") ?? "").trim();
-    if (!title) return;
-    const task = {
-      id: crypto.randomUUID(),
-      title,
-      subject: String(data.get("subject") ?? "").trim(),
-      due: String(data.get("due") ?? ""),
-      xp: 100,
-      completed: false,
-    };
-    setTasks((previous) => [...previous, task]);
+  useEffect(() => {
+    if (restoreFocus.current) {
+      (editButtons.current.get(restoreFocus.current) ?? assignmentsTitle.current)?.focus();
+      restoreFocus.current = null;
+    }
+  }, [lastDeleted, editing]);
+
+  useEffect(() => {
+    if (lastDeleted) undoButton.current?.focus();
+  }, [lastDeleted]);
+
+  function addTask(details: TaskDetails) {
+    dispatch({
+      type: "add",
+      task: { id: crypto.randomUUID(), ...details, xp: 100, completed: false },
+    });
     setFilter("All");
-    form.reset();
+    setAnnouncement(`Added “${details.title}”.`);
+  }
+
+  function closeEditor(id: string) {
+    restoreFocus.current = id;
+    setEditing(null);
   }
 
   return (
@@ -49,6 +66,7 @@ export function StudentDemo() {
           Complete assignments to earn XP and grow the original Forestask trees.
           This demo saves tasks in this browser only; no account or school connection is needed.
         </p>
+        <a href="#deadlines-title" className="link mb-6 inline-flex min-h-11 items-center">Jump to deadlines</a>
         {!storageAvailable && <p role="status" className="mb-4">Browser storage is unavailable. Tasks won’t survive a reload.</p>}
         <div className="grid items-start gap-6 md:grid-cols-2">
           <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
@@ -61,7 +79,33 @@ export function StudentDemo() {
             >Tree art credits</a>
           </section>
           <section aria-labelledby="tasks-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="tasks-title" className="mb-3 text-xl font-semibold">Assignments</h3>
+            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 text-xl font-semibold">Assignments</h3>
+            <p role="status" className="sr-only">{announcement}</p>
+            {lastDeleted && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3">
+                <p className="min-w-0 break-words text-sm">Deleted “{lastDeleted.task.title}”.</p>
+                <button
+                  ref={undoButton}
+                  type="button"
+                  className="btn btn-outline btn-sm min-h-11"
+                  onClick={() => {
+                    restoreFocus.current = lastDeleted.task.id;
+                    dispatch({ type: "undoDelete" });
+                    setAnnouncement(`Restored “${lastDeleted.task.title}”.`);
+                  }}
+                >Undo deletion</button>
+                <Button
+                  type="button"
+                  intent="outline"
+                  size="sm"
+                  className="min-h-11"
+                  onClick={() => {
+                    dispatch({ type: "dismissUndo" });
+                    assignmentsTitle.current?.focus();
+                  }}
+                >Dismiss</Button>
+              </div>
+            )}
             <div role="group" aria-label="Filter assignments" className="mb-4 flex flex-wrap gap-2">
               {views.map((view) => (
                 <Button
@@ -70,7 +114,10 @@ export function StudentDemo() {
                   intent={filter === view ? "primary" : "outline"}
                   size="sm"
                   aria-pressed={filter === view}
-                  onClick={() => setFilter(view)}
+                  onClick={() => {
+                    setEditing(null);
+                    setFilter(view);
+                  }}
                 >{view}</Button>
               ))}
             </div>
@@ -86,10 +133,8 @@ export function StudentDemo() {
                         className="checkbox checkbox-primary checkbox-sm"
                         checked={task.completed}
                         onChange={(event) => {
-                          const completed = event.currentTarget.checked;
-                          setTasks((previous) => previous.map((item) =>
-                            item.id === task.id ? { ...item, completed } : item
-                          ));
+                          dispatch({ type: "complete", id: task.id, completed: event.currentTarget.checked });
+                          if (filter !== "All" && editing === task.id) setEditing(null);
                         }}
                       />
                       <span className="min-w-0 break-words font-semibold">{task.title}</span>
@@ -99,28 +144,51 @@ export function StudentDemo() {
                       {task.due && <>Due <time dateTime={task.due}>{task.due}</time> · </>}
                       {task.xp} XP
                     </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm min-h-11"
+                        aria-label={`Edit ${task.title}`}
+                        aria-expanded={editing === task.id}
+                        ref={(button) => {
+                          if (button) editButtons.current.set(task.id, button);
+                          else editButtons.current.delete(task.id);
+                        }}
+                        onClick={() => editing === task.id ? closeEditor(task.id) : setEditing(task.id)}
+                      >Edit</button>
+                      <Button
+                        type="button"
+                        intent="outline"
+                        size="sm"
+                        className="min-h-11"
+                        aria-label={`Delete ${task.title}`}
+                        onClick={() => {
+                          if (editing === task.id) setEditing(null);
+                          dispatch({ type: "delete", id: task.id });
+                          setAnnouncement(`Deleted “${task.title}”. You can undo the deletion.`);
+                        }}
+                      >Delete</Button>
+                    </div>
+                    {editing === task.id && (
+                      <div className="mt-4 border-t border-base-300 pt-4">
+                        <AssignmentForm
+                          existing={task}
+                          onSave={(details) => {
+                            dispatch({ type: "edit", id: task.id, details });
+                            closeEditor(task.id);
+                            setAnnouncement(`Saved “${details.title}”.`);
+                          }}
+                          onCancel={() => closeEditor(task.id)}
+                        />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            <form onSubmit={addTask} className="grid gap-3">
-              <label className="grid gap-1">
-                Assignment name
-                <input name="title" className="input input-bordered w-full" required maxLength={120} />
-              </label>
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-                <label className="grid gap-1">
-                  Subject (optional)
-                  <input name="subject" className="input input-bordered w-full" maxLength={60} />
-                </label>
-                <label className="grid gap-1">
-                  Deadline (optional)
-                  <input type="date" name="due" className="input input-bordered w-full min-w-0" />
-                </label>
-              </div>
-              <Button type="submit">Add assignment</Button>
-            </form>
+            <AssignmentForm onSave={addTask} />
           </section>
+          <div className="md:col-span-2"><Deadlines tasks={tasks} /></div>
         </div>
       </div>
     </section>

@@ -14,8 +14,8 @@ that experience, not interchangeable loading art.
   thresholds, and a grove that grows as work is finished.
 - [ ] Test the demo with students on mobile. Check whether they can add an
   assignment, find what is due, complete it, and explain why their forest grew
-  without instructions.
-- [ ] Add assignment editing, deletion with undo, and a useful upcoming-deadlines
+  without instructions. See the [mobile study guide](docs/student-demo-mobile-study.md).
+- [x] Add assignment editing, deletion with undo, and an upcoming-deadlines
   view before expanding the reward system.
 
 The student demo is not connected to school accounts or MongoDB. The legacy CRA

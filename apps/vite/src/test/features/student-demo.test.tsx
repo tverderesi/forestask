@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { StudentDemo } from "@/features/StudentDemo";
-import { storageKey, treeCountFor } from "@/features/StudentDemo/tasks";
+import { assignmentReducer, deadlinesFor, localDay, storageKey, treeCountFor } from "@/features/StudentDemo/tasks";
 import { Hero } from "@/features/LandingPage/Hero";
 
 beforeEach(() => {
@@ -72,4 +72,98 @@ describe("legacy forest migration", () => {
     render(<StudentDemo />);
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
+  it("edits an assignment inline without changing its completed XP and persists the new details", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StudentDemo />);
+    const chapter = screen.getByRole("checkbox", { name: "Read the next chapter" });
+    await act(() => user.click(chapter));
+    await act(() => user.click(screen.getByRole("button", { name: "Edit Read the next chapter" })));
+    const form = within(screen.getByRole("form", { name: "Edit assignment" }));
+    expect(form.getByLabelText("Assignment name")).toHaveFocus();
+    fireEvent.change(form.getByLabelText("Assignment name"), { target: { value: "Read chapter two" } });
+    fireEvent.change(form.getByLabelText("Subject (optional)"), { target: { value: "English" } });
+    fireEvent.change(form.getByLabelText("Deadline (optional)"), { target: { value: "2027-02-08" } });
+    await act(() => user.click(form.getByRole("button", { name: "Save changes" })));
+    expect(screen.getByRole("button", { name: "Edit Read chapter two" })).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Read chapter two" })).toBeChecked();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    expect(saved[0]).toMatchObject({ id: "reading", completed: true, xp: 100, title: "Read chapter two", subject: "English", due: "2027-02-08" });
+    unmount();
+    render(<StudentDemo />);
+    expect(screen.getByRole("checkbox", { name: "Read chapter two" })).toBeChecked();
+  });
+
+  it("cancels an edit without saving it and puts focus back on the edit action", async () => {
+    const user = userEvent.setup();
+    render(<StudentDemo />);
+    const edit = screen.getByRole("button", { name: "Edit Read the next chapter" });
+    await act(() => user.click(edit));
+    const form = within(screen.getByRole("form", { name: "Edit assignment" }));
+    fireEvent.change(form.getByLabelText("Assignment name"), { target: { value: "Discard this" } });
+    await act(() => user.click(form.getByRole("button", { name: "Cancel" })));
+    expect(edit).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Read the next chapter" })).toBeInTheDocument();
+    expect(screen.queryByText("Discard this")).not.toBeInTheDocument();
+  });
+
+  it("removes and restores a completed task, preserving its original position and XP exactly once", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StudentDemo />);
+    await act(() => user.click(screen.getByRole("checkbox", { name: "Read the next chapter" })));
+    await act(() => user.click(screen.getByRole("button", { name: "Delete Read the next chapter" })));
+    expect(screen.queryByRole("checkbox", { name: "Read the next chapter" })).not.toBeInTheDocument();
+    expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toHaveLength(1);
+    const undo = screen.getByRole("button", { name: "Undo deletion" });
+    expect(undo).toHaveFocus();
+    await act(() => user.click(undo));
+    expect(screen.getAllByRole("checkbox")[0]).toHaveAccessibleName("Read the next chapter");
+    expect(screen.getAllByRole("checkbox")[0]).toBeChecked();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo deletion" })).not.toBeInTheDocument();
+    unmount();
+    render(<StudentDemo />);
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("groups past and upcoming deadlines by the browser calendar, excluding completed and undated work", async () => {
+    const today = localDay();
+    const task = { completed: false, xp: 100, subject: "Math" };
+    const tasks = [
+      { ...task, id: "later", title: "Later", due: "2099-07-10" },
+      { ...task, id: "today", title: "Due today", due: today },
+      { ...task, id: "past", title: "Past", due: "2001-07-10" },
+      { ...task, id: "done", title: "Done", due: "2099-01-01", completed: true },
+      { ...task, id: "undated", title: "Undated", due: "" },
+      { ...task, id: "earlier", title: "Sooner", due: "2099-06-10" },
+    ];
+    localStorage.setItem(storageKey, JSON.stringify(tasks));
+    const user = userEvent.setup();
+    render(<StudentDemo />);
+    const deadlines = within(screen.getByRole("region", { name: "Deadlines" }));
+    const upcoming = within(deadlines.getByRole("list", { name: "Upcoming" }));
+    expect(upcoming.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Due todayMathToday", "SoonerMath2099-06-10", "LaterMath2099-07-10",
+    ]);
+    expect(within(deadlines.getByRole("list", { name: "Overdue" })).getByText("Past")).toBeInTheDocument();
+    expect(deadlines.queryByText("Done")).not.toBeInTheDocument();
+    expect(deadlines.queryByText("Undated")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByRole("checkbox", { name: "Due today" })));
+    expect(deadlines.queryByText("Due today")).not.toBeInTheDocument();
+    expect(deadlinesFor(tasks, today).upcoming.map(({ id }) => id)).toEqual(["today", "earlier", "later"]);
+  });
+
+  it("treats repeating undo as a no-op and doesn't revert later additions", () => {
+    const task = { id: "a", title: "Read", subject: "", due: "", xp: 100, completed: true };
+    const other = { ...task, id: "b", title: "Write" };
+    const state = { tasks: [task], lastDeleted: null };
+    const deleted = assignmentReducer(state, { type: "delete", id: task.id });
+    const withAddition = assignmentReducer(deleted, { type: "add", task: other });
+    const restored = assignmentReducer(withAddition, { type: "undoDelete" });
+    expect(restored).toEqual({ tasks: [task, other], lastDeleted: null });
+    expect(assignmentReducer(restored, { type: "undoDelete" })).toBe(restored);
+  });
+
 });
