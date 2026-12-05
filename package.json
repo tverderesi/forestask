@@ -6,7 +6,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "turbo": "^1.13.0",
+    "turbo": "^2.9.14",
     "vitest": "^4.1.12"
   },
   "pnpm": {
