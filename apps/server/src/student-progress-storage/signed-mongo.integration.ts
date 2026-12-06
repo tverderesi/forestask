@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { createStudentProgressHttpHandler } from "../student-progress-http/handler";
 import { test } from "node:test";
 import mongoose from "mongoose";
 import { createStudentIdentityBoundary } from "../student-identity/principal";
@@ -42,6 +45,7 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       return jwt.sign({ iss: issuer, aud: audience, sub, sid, iat, exp: iat + 300, role: "admin" },
         key, { algorithm: "RS256", header: { alg: "RS256", typ } });
     };
+    let identityDown = false;
     const resolveStudent = createStudentIdentityBoundary({
       issuer, audience,
       // Test fixture only: verify generated signatures with the installed
@@ -55,6 +59,7 @@ test("signed student sessions isolate progress across Mongo clients and survive 
         }
       },
       async readSessionMembership({ issuer: sessionIssuer, subject, sessionId }) {
+        if (identityDown) throw new Error("fixture service outage");
         const accountId = sessionIssuer === issuer ? accounts.get(`${subject}/${sessionId}`) : undefined;
         return accountId ? { accountId, role: "student", sessionActive: true, membershipActive: true } : null;
       },
@@ -101,6 +106,60 @@ test("signed student sessions isolate progress across Mongo clients and survive 
     accounts.delete("alice/phone");
     await assert.rejects(afterReconnect.change(alicePhone, "same-id", 2, { type: "delete" }), { code: "FORBIDDEN" });
     assert.deepEqual(await afterReconnect.list(aliceLaptop), alice);
+
+    const server = createServer({ requestTimeout: 5000 }, createStudentProgressHttpHandler(afterReconnect));
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      const endpoint = `http://127.0.0.1:${address.port}/student/progress/assignments`;
+      const request = async (status: number, token?: string, method = "GET", path = "", body?: unknown) => {
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        const response = await fetch(endpoint + path, {
+          method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        assert.equal(response.status, status);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        return response.json();
+      };
+
+      assert.deepEqual(await request(401), { code: "UNAUTHENTICATED" });
+      assert.deepEqual(await request(401, alicePhone), { code: "UNAUTHENTICATED" });
+      accounts.set("alice/phone", "mock-account-alice");
+      assert.deepEqual(await request(400, alicePhone, "POST", "", {
+        id: "http-test", title: "Attempt to set owner", ownerId: "mock-account-bob",
+      }), { code: "INVALID_INPUT" });
+      assert.deepEqual(await request(413, alicePhone, "POST", "", {
+        id: "http-test", title: "z".repeat(5000),
+      }), { code: "BODY_TOO_LARGE" });
+      assert.deepEqual(await request(201, alicePhone, "POST", "", {
+        id: "http-test", title: "HTTP-only assignment",
+      }), { id: "http-test", version: 1 });
+      const mutation = { expectedVersion: 1, ...complete };
+      const absent = await request(404, bobPhone, "PATCH", "/missing", mutation);
+      assert.deepEqual(await request(404, bobPhone, "PATCH", "/http-test", mutation), absent);
+      assert.deepEqual(await request(200, aliceLaptop, "PATCH", "/http-test", mutation),
+        { id: "http-test", version: 2 });
+      assert.deepEqual(await request(409, alicePhone, "PATCH", "/http-test", mutation), { code: "CONFLICT" });
+      const synced = await request(200, alicePhone);
+      assert.equal(synced.xp, alice.xp + 100);
+      assert.equal(synced.assignments.find(({ id }: { id: string }) => id === "http-test")?.version, 2);
+      assert.deepEqual(await request(200, bobPhone), bob);
+
+      const deletion = await request(200, aliceLaptop, "PATCH", "/http-test", { type: "delete", expectedVersion: 2 });
+      assert.equal((await request(200, alicePhone)).xp, alice.xp);
+      await request(200, alicePhone, "PATCH", "/http-test", { type: "restore", expectedVersion: deletion.version });
+      assert.equal((await request(200, aliceLaptop)).xp, alice.xp + 100);
+      identityDown = true;
+      assert.deepEqual(await request(503, alicePhone), { code: "UNAVAILABLE" });
+    } finally {
+      const closed = once(server, "close");
+      server.close();
+      await closed;
+    }
   } finally {
     await Promise.all([first.close(), second.close(), reopened.close()]);
   }

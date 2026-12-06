@@ -1,7 +1,8 @@
 # Private student progress: server contract
 
-This is the design and domain logic for signed-in students. It adds no GraphQL
-fields, database writes, session handling, or connection to the browser demo.
+This defines the domain contract for signed-in students. No production GraphQL
+fields or public routes, real account storage, or browser-demo connectivity are
+introduced here.
 
 ## Proposed GraphQL interface
 
@@ -33,6 +34,16 @@ reopening or deleting it removes its XP, and restoring a deletion restores
 its existing completion. Re-completing never accumulates the old award.
 Tree count is derived from current XP using the legacy thresholds. No separate
 XP or tree counter can drift during a retry.
+
+## Isolated HTTP prototype
+
+The test harness mounts a private handler on loopback with signed fixture
+sessions and a fresh MongoDB database. It exercises GET and POST for the
+assignment collection and PATCH for editing, setting completion, deleting, or
+restoring an assignment. This does not select a production transport or mount
+a route on the public service. Responses are not cacheable. A stale version
+returns 409, absent and cross-account IDs return the same 404, and unavailable
+identity/storage returns a generic 503. The browser demo is unchanged.
 
 ## Gates before exposing this interface
 
