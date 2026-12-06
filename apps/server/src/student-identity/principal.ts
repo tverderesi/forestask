@@ -1,4 +1,5 @@
 const studentPrincipal = Symbol("verified-student-principal");
+const issuedPrincipals = new WeakSet<object>();
 const maximumLifetimeSeconds = 15 * 60;
 const maximumTokenLength = 8192;
 
@@ -50,6 +51,11 @@ export class StudentIdentityUnavailableError extends Error {
 function isIdentifier(value: unknown): value is string {
   return typeof value === "string" && value.length >= 1 && value.length <= 255 &&
     !/\s|[\x00-\x1f\x7f]/u.test(value);
+}
+
+/** True only for an actual principal issued by this boundary in this process. */
+export function isStudentPrincipal(value: unknown): value is StudentPrincipal {
+  return typeof value === "object" && value !== null && issuedPrincipals.has(value);
 }
 
 function isIssuer(value: string): boolean {
@@ -119,11 +125,13 @@ export function createStudentIdentityBoundary(dependencies: StudentIdentityDepen
         return null;
       }
 
-      return Object.freeze({
+      const principal = Object.freeze({
         accountId: membership.accountId,
-        role: "student",
+        role: "student" as const,
         [studentPrincipal]: true as const,
       });
+      issuedPrincipals.add(principal);
+      return principal;
     } catch {
       // A caller must distinguish an outage (e.g. 503) from an invalid token. Do
       // not reveal adapter errors, tokens, key configuration, or identifiers.

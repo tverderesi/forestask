@@ -1,0 +1,55 @@
+# Private student progress: server contract
+
+This is the design and domain logic for signed-in students. It adds no GraphQL
+fields, database writes, session handling, or connection to the browser demo.
+
+## Proposed GraphQL interface
+
+- `myStudentProgress` returns the signed-in student's current assignments,
+  XP, and tree count. An assignment includes its title, optional subject,
+  optional calendar date, current version, and completion timestamp.
+- `createMyAssignment(id, details)` inserts a personal assignment at version
+  1. The client generates a UUID once per create intent. The store enforces
+  uniqueness on `(ownerId, id)` and never overwrites an existing row on retry;
+  a duplicate returns a conflict and the client can refresh.
+- `editMyAssignment(id, expectedVersion, details)`,
+  `setMyAssignmentCompleted(id, expectedVersion, completed)`,
+  `deleteMyAssignment(id, expectedVersion)` and
+  `restoreMyAssignment(id, expectedVersion)` mutate one assignment. A
+  successful mutation returns the authoritative assignment version. A deleted
+  row isn't in the default view; the delete response returns its version so
+  only a matching undo can restore it. When the action can address the record,
+  a stale version is a conflict: refresh and let the student decide what to do;
+  don't replay over a newer edit. A nonexistent ID, another student's ID,
+  or a deleted record used outside restore returns the same not-found error.
+
+Request input contains no owner ID, role, XP, or completion timestamp. The
+transport normalizes an omitted subject to an empty string and an omitted due
+date to `null`. The domain trims text and enforces the demo limits of 120
+characters for titles and 60 for subjects. A due date is an ISO calendar date,
+not a timestamp. The server sets completion
+time and XP. Each visible assignment has at most one active completion;
+reopening or deleting it removes its XP, and restoring a deletion restores
+its existing completion. Re-completing never accumulates the old award.
+Tree count is derived from current XP using the legacy thresholds. No separate
+XP or tree counter can drift during a retry.
+
+## Gates before exposing this interface
+
+1. Establish a verified server-side session with an immutable account ID and
+   a server-verified student role. Deny absent, expired, revoked, and non-student
+   sessions. The legacy GraphQL role handling is not a student session and
+   must not be used as one. Resolve actor identity before any repository call.
+2. Use separate storage for the new flow. Every read is constrained by owner;
+   every write is an atomic compare-and-set on owner, assignment ID, and
+   version. Enforce uniqueness in the datastore. Verify the version even for
+   a no-op and translate a failed comparison to a conflict. Return the same
+   not-found behavior for absent and other students' records. Run simultaneous
+   mutation and two-account isolation tests at the API and database boundary.
+3. Define a short retention window for deleted assignments and expire them
+   after undo is no longer offered. Set account deletion and backup/restore
+   policy before storing real records. Do not upload demo assignments or
+   import legacy school data by default.
+4. Connect the Vite client only after those gates pass. Check same-account
+   progress on two devices, expired session, offline and failed-save states,
+   stale edits, and no duplicate XP after a retry.
