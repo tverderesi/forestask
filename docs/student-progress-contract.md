@@ -45,6 +45,17 @@ a route on the public service. Responses are not cacheable. A stale version
 returns 409, absent and cross-account IDs return the same 404, and unavailable
 identity/storage returns a generic 503. The browser demo is unchanged.
 
+## Isolated browser trial
+
+The unmounted Vite trial exercises reading and completing or reopening an
+assignment. One in-memory client is created per fixture session. It has no
+local-storage cache or queued writes, uses only the same-origin prototype API,
+and renders XP from a server read after an acknowledged write. On 401 it clears
+the old assignments. A stale or uncertain write requires a fresh read instead
+of replaying it. Offline progress is read-only until the student reconnects
+and refreshes. Switching sessions discards old responses immediately. The
+public app and browser-only demo do not import this trial.
+
 ## Gates before exposing this interface
 
 1. Establish a verified server-side session with an immutable account ID and
