@@ -27,7 +27,7 @@ jobs:
       - name: Run component tests
         run: corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2
       - name: Type-check and build the demo
-        run: corepack pnpm@8.15.9 --filter vite build
+        run: corepack pnpm@8.15.9 exec turbo run build --filter=vite --force
 
   legacy:
     name: Legacy client build and server smoke test
@@ -49,7 +49,7 @@ jobs:
         env:
           # Match the legacy deploy: report existing CRA warnings without failing the build.
           CI: "false"
-        run: corepack pnpm@8.15.9 --filter florestarefa build
+        run: corepack pnpm@8.15.9 exec turbo run build --filter=florestarefa --force
       - name: Check the server GraphQL schema without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/graphql/schema/smoke.test.ts
       - name: Test the public legacy server boundary without credentials
