@@ -30,7 +30,8 @@ or modified. Sign-in and profile routes remain in the separate
 
 - Specify the assignments and completion GraphQL contract against the existing
   server. Derive account XP from completion history; retries must not award a
-  second tree or duplicate XP.
+  second tree or duplicate XP. See the [private progress contract](docs/student-progress-contract.md)
+  for the server-side proposal and the remaining session and storage gates.
 - Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
 - Check whether a separately hosted legacy task store contains real records. If
