@@ -52,5 +52,7 @@ jobs:
         run: corepack pnpm@8.15.9 --filter florestarefa build
       - name: Check the server GraphQL schema without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/graphql/schema/smoke.test.ts
+      - name: Test the public legacy server boundary without credentials
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/publicApp.test.ts
       - name: Test private student progress without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress/assignments.test.ts

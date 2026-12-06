@@ -6,8 +6,8 @@ fields, database writes, session handling, or connection to the browser demo.
 ## Proposed GraphQL interface
 
 - `myStudentProgress` returns the signed-in student's current assignments,
-  XP, and tree count. An assignment includes its title, subject, optional
-  calendar date, current version, and completion timestamp.
+  XP, and tree count. An assignment includes its title, optional subject,
+  optional calendar date, current version, and completion timestamp.
 - `createMyAssignment(id, details)` inserts a personal assignment at version
   1. The client generates a UUID once per create intent. The store enforces
   uniqueness on `(ownerId, id)` and never overwrites an existing row on retry;
@@ -18,12 +18,16 @@ fields, database writes, session handling, or connection to the browser demo.
   `restoreMyAssignment(id, expectedVersion)` mutate one assignment. A
   successful mutation returns the authoritative assignment version. A deleted
   row isn't in the default view; the delete response returns its version so
-  only a matching undo can restore it. A stale version is a conflict: refresh
-  and let the student decide what to do; don't replay over someone else's edit.
-  A nonexistent or other student's ID returns the same not-found error.
+  only a matching undo can restore it. When the action can address the record,
+  a stale version is a conflict: refresh and let the student decide what to do;
+  don't replay over a newer edit. A nonexistent ID, another student's ID,
+  or a deleted record used outside restore returns the same not-found error.
 
-Request input contains no owner ID, role, XP, or completion timestamp. A due
-date is an ISO calendar date, not a timestamp. The server sets completion
+Request input contains no owner ID, role, XP, or completion timestamp. The
+transport normalizes an omitted subject to an empty string and an omitted due
+date to `null`. The domain trims text and enforces the demo limits of 120
+characters for titles and 60 for subjects. A due date is an ISO calendar date,
+not a timestamp. The server sets completion
 time and XP. Each visible assignment has at most one active completion;
 reopening or deleting it removes its XP, and restoring a deletion restores
 its existing completion. Re-completing never accumulates the old award.

@@ -21,11 +21,6 @@ export const userType = new GraphQLObjectType<UserModel, any>({
       description: "The role of the user.",
       resolve: (user) => user.role,
     },
-    password: {
-      type: new GraphQLNonNull(GraphQLString),
-      description: "The password of the user.",
-      resolve: (user) => user.password,
-    },
     createdAt: {
       type: new GraphQLNonNull(GraphQLString),
       description: "The date when the user was created.",

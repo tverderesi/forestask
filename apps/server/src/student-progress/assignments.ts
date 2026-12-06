@@ -34,9 +34,11 @@ function requireStudent(actor: StudentActor | null | undefined): StudentActor {
 }
 
 function normalizeDetails({ title, subject, due }: AssignmentDetails): AssignmentDetails {
+  if (typeof title !== "string" || typeof subject !== "string" ||
+      (due !== null && typeof due !== "string")) throw new AssignmentError("INVALID_INPUT");
   const name = title.trim();
   const topic = subject.trim();
-  if (!name || name.length > 160 || !topic || topic.length > 80) {
+  if (!name || name.length > 120 || topic.length > 60) {
     throw new AssignmentError("INVALID_INPUT");
   }
   if (due !== null) {
@@ -51,7 +53,7 @@ function normalizeDetails({ title, subject, due }: AssignmentDetails): Assignmen
 
 export function createAssignment(actor: StudentActor, id: string, details: AssignmentDetails): Assignment {
   const { accountId } = requireStudent(actor);
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new AssignmentError("INVALID_INPUT");
+  if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw new AssignmentError("INVALID_INPUT");
   return {
     ...normalizeDetails(details), id, ownerId: accountId, version: 1,
     completion: null, deletedAt: null,
@@ -69,14 +71,15 @@ export function changeAssignment(
 ): Assignment {
   const { accountId } = requireStudent(actor);
   if (!current || current.ownerId !== accountId) throw new AssignmentError("NOT_FOUND");
-  if (current.version !== expectedVersion) throw new AssignmentError("CONFLICT");
   if (current.deletedAt !== null && change.type !== "restore") throw new AssignmentError("NOT_FOUND");
+  if (current.version !== expectedVersion) throw new AssignmentError("CONFLICT");
 
   const updated = { ...current, version: current.version + 1 };
   switch (change.type) {
     case "edit":
       return { ...updated, ...normalizeDetails(change.details) };
     case "setCompleted":
+      if (typeof change.completed !== "boolean") throw new AssignmentError("INVALID_INPUT");
       if (change.completed === (current.completion !== null)) return current;
       return {
         ...updated,

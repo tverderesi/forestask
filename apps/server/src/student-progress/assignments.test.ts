@@ -17,9 +17,11 @@ test("assignment metadata is normalized and impossible calendar dates are reject
   assert.equal(record.title, "Read chapter 3");
   assert.equal(record.subject, "Literature");
   assert.equal(record.due, "2028-02-29");
+  assert.equal(createAssignment(alice, "x", { ...details, subject: " ", due: null }).subject, "");
+  assert.throws(() => createAssignment(alice, "x", { ...details, title: "x".repeat(121) }), fails("INVALID_INPUT"));
   assert.throws(() => createAssignment(alice, "x", { ...details, due: "2027-02-29" }), fails("INVALID_INPUT"));
   assert.throws(() => createAssignment(alice, "x", { ...details, title: " " }), fails("INVALID_INPUT"));
-  assert.throws(() => createAssignment(alice, "x", { ...details, subject: "x".repeat(81) }), fails("INVALID_INPUT"));
+  assert.throws(() => createAssignment(alice, "x", { ...details, subject: "x".repeat(61) }), fails("INVALID_INPUT"));
 });
 
 test("only the verified student role can reach the domain; records are private by owner", () => {
@@ -69,6 +71,8 @@ test("deleting removes a record from the grove and only its owner can restore it
   const deleted = changeAssignment(alice, completed, 2, { type: "delete" }, now);
   assert.deepEqual(viewProgress(alice, [deleted]), { assignments: [], xp: 0, trees: 0 });
   assert.throws(() => changeAssignment(alice, deleted, 3, complete, now), fails("NOT_FOUND"));
+  assert.throws(() => changeAssignment(alice, deleted, 2, complete, now), fails("NOT_FOUND"));
+  assert.throws(() => changeAssignment(alice, deleted, 2, { type: "restore" }, now), fails("CONFLICT"));
   assert.throws(() => changeAssignment(bob, deleted, 3, { type: "restore" }, now), fails("NOT_FOUND"));
   const restored = changeAssignment(alice, deleted, 3, { type: "restore" }, now);
   assert.equal(changeAssignment(alice, restored, 4, { type: "restore" }, now), restored);
@@ -83,4 +87,13 @@ test("grove thresholds use only the signed-in student's active completions", () 
     [viewProgress(alice, records).xp, viewProgress(alice, records).trees],
     [300, 2],
   );
+});
+
+test("runtime field validation does not coerce untrusted scalar values", () => {
+  assert.throws(() => createAssignment(alice, 7 as unknown as string, details), fails("INVALID_INPUT"));
+  assert.throws(() =>
+    createAssignment(alice, "x", { ...details, subject: null as unknown as string }), fails("INVALID_INPUT"));
+  assert.throws(() =>
+    changeAssignment(alice, assignment(), 1,
+      { type: "setCompleted", completed: "false" as unknown as boolean }, now), fails("INVALID_INPUT"));
 });

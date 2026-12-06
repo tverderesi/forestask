@@ -18,20 +18,19 @@ that experience, not interchangeable loading art.
 - [x] Add assignment editing, deletion with undo, and an upcoming-deadlines
   view before expanding the reward system.
 
-The student demo is not connected to school accounts or MongoDB. The legacy CRA
-client and server remain untouched. The old client’s task cards and XP were
-served by a separate JSON-server-style backend (`REACT_APP_FAKE_SERVER`),
-not by the user/account GraphQL API. No accounts or task records were imported
-or modified. Sign-in and profile routes remain in the separate
-[legacy deployment](https://florestarefa.vercel.app/); the
+The new demo runs in the browser and is not connected to school accounts or
+MongoDB. The old client’s task cards and XP used a separate JSON-server-style
+backend (`REACT_APP_FAKE_SERVER`), not the user/account GraphQL API. No
+accounts or task records were imported or modified. The separate
+[legacy frontend](https://florestarefa.vercel.app/) remains available, but the
+legacy server serves health checks only. The
 [Vite deployment](https://forestask-vite.vercel.app/) is not an account cutover.
 
 ## Next: Make student progress durable
 
-- Specify the assignments and completion GraphQL contract against the existing
-  server. Derive account XP from completion history; retries must not award a
-  second tree or duplicate XP. See the [private progress contract](docs/student-progress-contract.md)
-  for the first server-side slice and the remaining session and storage gates.
+- [x] Specify the [private assignment and completion contract](docs/student-progress-contract.md).
+  Derive XP from active completions so retrying cannot award a second tree or
+  duplicate XP. The tested domain does not expose a network endpoint.
 - Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
 - Check whether a separately hosted legacy task store contains real records. If
