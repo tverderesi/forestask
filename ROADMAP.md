@@ -47,9 +47,13 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [ ] Deliver a narrow teacher loop first: create one assignment, publish it to one
   class, and see its completion status. Add class membership and audit access
   before real student records are used.
-- [ ] Add reminders, offline viewing, and more forest customisation only after the
-  core loop is reliable. Consider optional species and decorations before coins,
-  shops, or timed reward pressure.
+- [ ] Add reminders and offline viewing only after the core loop is reliable.
+- [ ] Let students arrange the trees they earn from finishing tasks. Keep the
+  original growth animation. Start with moving trees and leaving clearings;
+  make placement usable on touch and with a keyboard, and save positions across
+  reloads. Moving a tree must not change task completion or earned progress.
+- [ ] Try decorative paths once arranging trees feels good. Keep harvesting,
+  daily maintenance, shops, and timed rewards out of the first layout.
 - [ ] Decide separately whether to ship grades, analytics, real-time chat, and
   admin tools based on clear student and teacher needs. They are not currently shipped.
 
