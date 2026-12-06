@@ -20,3 +20,39 @@ Give these prompts without pointing out controls:
 Record whether each task was completed without help, what got in the way, and
 any confusion about deadlines, deletion, the forest or browser-only storage.
 Use anonymous summaries rather than capturing students' task contents.
+
+## Approval before a real session
+
+Ask Thomás: **“Do you want a mobile pilot with actual students, and who should
+own participant recruitment and consent? I can keep doing synthetic QA until
+that’s agreed.”** Set an agreed session owner and time window. If students
+are minors, the applicable school and guardian approval process must be
+confirmed before recruiting anyone. Do not contact participants or their
+school from this checklist. Use the [public Vite demo](https://forestask-vite.vercel.app/)
+with no account and fictional homework, and say that tasks stay in the test
+browser. Do not record audio, video, names, screenshots, or task text by
+default. Let participants skip any prompt and stop. Delete demo data by using
+a disposable profile or closing the test session after it ends.
+
+Score each prompt as **unassisted**, **assisted**, **not completed**, or
+**skipped**. For each unassisted completion, note whether the participant could
+explain where progress is saved and why the forest changed. Report only
+aggregate counts and paraphrased, anonymous friction. Have the session owner
+agree on retention and discard rough notes at the agreed time. Repeat any
+blocking accessibility or comprehension issue after a fix; record real
+participant testing as complete only after actual consented sessions.
+
+## Synthetic QA rehearsal, not participant evidence
+
+Record browser, viewport, commit/build, motion preference, and pass/fail for
+the fictional add/edit/deadline, complete/grove, delete/undo and reload flow.
+Use separate browser profiles to confirm that browser-local progress is not
+shared. Check for horizontal scrolling and verify the reduced-motion tree
+renders without animation. Keep a separate checklist run for synthetic QA so
+it cannot be confused with participant scores.
+
+The Vite 8 release already has a verified desktop and 360×800 browser smoke
+covering the tree, assignment changes, undo and reload ([release PR #184](https://github.com/tverderesi/forestask/pull/184)).
+That validates delivery, not whether students understand the experience.
+Legacy records are a separate decision; see the
+[legacy assignment migration runbook](legacy-assignment-migration.md).
