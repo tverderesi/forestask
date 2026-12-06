@@ -52,6 +52,14 @@ or modified. The old sign-in and profile pages remain visible in the separate
   original growth animation. Start with moving trees and leaving clearings;
   make placement usable on touch and with a keyboard, and save positions across
   reloads. Moving a tree must not change task completion or earned progress.
+  Keep saved positions by stable earned slot when a tree temporarily disappears.
+  If its former spot is occupied, give the returning tree a free spot without
+  moving any visible trees.
+  - Acceptance: complete the 100 and 150 XP demo assignments, move the second
+    tree, and reload. Reopen and re-complete the 150 XP assignment. The second
+    tree returns to its saved spot if free and the first tree stays put. Repeat
+    with deleting and undoing the completed assignment, and check the occupied
+    spot fallback.
 - [ ] Try decorative paths once arranging trees feels good. Keep harvesting,
   daily maintenance, shops, and timed rewards out of the first layout.
 - [ ] Decide separately whether to ship grades, analytics, real-time chat, and
