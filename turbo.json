@@ -1,9 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "pipeline": {
+  "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "env": ["CI", "PUBLIC_URL", "REACT_APP_*", "VITE_*"],
+      "outputs": [".next/**", "!.next/cache/**", "build/**", "dist/**"]
     },
     "deploy": {
       "dependsOn": ["build", "test", "lint"]
