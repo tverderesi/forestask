@@ -56,6 +56,27 @@ of replaying it. Offline progress is read-only until the student reconnects
 and refreshes. Switching sessions discards old responses immediately. The
 public app and browser-only demo do not import this trial.
 
+### Browser-to-database acceptance test
+
+The opt-in smoke test drives a mobile Chromium view, the same private HTTP
+handler, and a disposable local MongoDB instance. A completion commits, but
+the mobile client never receives the response. Another browser session reads
+the saved completion. Refreshing the mobile view restores the server state
+without a second XP award, and the other student’s same-ID assignment stays
+unchanged. The test also checks expiry and offline recovery. All accounts,
+signing keys, and records are generated fixtures.
+
+After the locked workspace install, install Python Playwright with Chromium
+and start a **fresh, disposable** MongoDB on loopback. From the workspace root:
+
+```sh
+FORESTASK_TEST_MONGO_PORT=37017 python apps/vite/e2e/private_progress_smoke.py
+```
+
+The test will refuse an already populated fixture database. It starts its
+own loopback Vite server, never uses deployment credentials, and does not
+expose the fixture in the public build.
+
 ## Gates before exposing this interface
 
 1. Establish a verified server-side session with an immutable account ID and
