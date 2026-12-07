@@ -22,6 +22,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Put the pinned pnpm on PATH for Turbo
+        run: |
+          shim_dir="$RUNNER_TEMP/forestask-corepack"
+          mkdir -p "$shim_dir"
+          corepack enable --install-directory "$shim_dir" pnpm
+          test "$(PATH="$shim_dir:$PATH" pnpm --version)" = 8.15.9
+          printf '%s\n' "$shim_dir" >> "$GITHUB_PATH"
       - name: Install locked dependencies
         run: corepack pnpm@8.15.9 install --frozen-lockfile
       - name: Run component tests
@@ -41,6 +48,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Put the pinned pnpm on PATH for Turbo
+        run: |
+          shim_dir="$RUNNER_TEMP/forestask-corepack"
+          mkdir -p "$shim_dir"
+          corepack enable --install-directory "$shim_dir" pnpm
+          test "$(PATH="$shim_dir:$PATH" pnpm --version)" = 8.15.9
+          printf '%s\n' "$shim_dir" >> "$GITHUB_PATH"
       - name: Install locked dependencies
         run: corepack pnpm@8.15.9 install --frozen-lockfile
       - name: Type-check the legacy client
