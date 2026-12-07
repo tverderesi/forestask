@@ -94,7 +94,8 @@ expose the fixture in the public build.
    a no-op and translate a failed comparison to a conflict. Return the same
    not-found behavior for absent and other students' records. Run simultaneous
    mutation and two-account isolation tests at the API and database boundary.
-3. Define a short retention window for deleted assignments and expire them
+3. Use the [retention and recovery draft](student-progress-retention.md) to
+   agree on a short undo window for deleted assignments and expire them
    after undo is no longer offered. Set account deletion and backup/restore
    policy before storing real records. Do not upload demo assignments or
    import legacy school data by default.

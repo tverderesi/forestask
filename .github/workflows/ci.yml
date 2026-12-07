@@ -22,12 +22,19 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Put the pinned pnpm on PATH for Turbo
+        run: |
+          shim_dir="$RUNNER_TEMP/forestask-corepack"
+          mkdir -p "$shim_dir"
+          corepack enable --install-directory "$shim_dir" pnpm
+          test "$(PATH="$shim_dir:$PATH" pnpm --version)" = 8.15.9
+          printf '%s\n' "$shim_dir" >> "$GITHUB_PATH"
       - name: Install locked dependencies
         run: corepack pnpm@8.15.9 install --frozen-lockfile
       - name: Run component tests
         run: corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2
       - name: Type-check and build the demo
-        run: corepack pnpm@8.15.9 --filter vite build
+        run: corepack pnpm@8.15.9 exec turbo run build --filter=vite --force
 
   legacy:
     name: Legacy client build and server smoke test
@@ -41,6 +48,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Put the pinned pnpm on PATH for Turbo
+        run: |
+          shim_dir="$RUNNER_TEMP/forestask-corepack"
+          mkdir -p "$shim_dir"
+          corepack enable --install-directory "$shim_dir" pnpm
+          test "$(PATH="$shim_dir:$PATH" pnpm --version)" = 8.15.9
+          printf '%s\n' "$shim_dir" >> "$GITHUB_PATH"
       - name: Install locked dependencies
         run: corepack pnpm@8.15.9 install --frozen-lockfile
       - name: Type-check the legacy client
@@ -49,7 +63,7 @@ jobs:
         env:
           # Match the legacy deploy: report existing CRA warnings without failing the build.
           CI: "false"
-        run: corepack pnpm@8.15.9 --filter florestarefa build
+        run: corepack pnpm@8.15.9 exec turbo run build --filter=florestarefa --force
       - name: Check the server GraphQL schema without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/graphql/schema/smoke.test.ts
       - name: Test the public legacy server boundary without credentials
@@ -57,7 +71,7 @@ jobs:
       - name: Test private student progress without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress/assignments.test.ts
       - name: Test student identity and private storage without credentials
-        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-identity/principal.test.ts src/student-progress-storage/mongo-assignments.test.ts
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-identity/principal.test.ts src/student-progress-storage/mongo-assignments.test.ts src/student-progress-storage/retention-report.test.ts
       - name: Verify signed sessions and progress on disposable MongoDB
         shell: bash
         run: |
