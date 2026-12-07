@@ -61,7 +61,11 @@ export async function startProgressFixture(port: string | undefined) {
       progress.create(tokens.alice, "same-id", { title: "Alice’s chapter", subject: "", due: null }),
       progress.create(tokens.bob, "same-id", { title: "Bob’s practice", subject: "", due: null }),
     ]);
-    return { handler: createStudentProgressHttpHandler(progress), tokens, close: () => client.close() };
+    return {
+      handler: createStudentProgressHttpHandler(progress), tokens,
+      revokeAliceMobile: () => accountIds.delete("fixture-alice:mobile"),
+      close: () => client.close(),
+    };
   } catch (error) {
     await client.close();
     throw error;

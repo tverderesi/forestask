@@ -63,8 +63,13 @@ handler, and a disposable local MongoDB instance. A completion commits, but
 the mobile client never receives the response. Another browser session reads
 the saved completion. Refreshing the mobile view restores the server state
 without a second XP award, and the other student’s same-ID assignment stays
-unchanged. The test also checks expiry and offline recovery. All accounts,
-signing keys, and records are generated fixtures.
+unchanged. The test also checks expiry, offline recovery and sign-in through
+navigation and reload. Switching accounts before a delayed read returns never
+renders the previous student’s assignments. Revoking one session clears its
+progress on the next read without signing out that student’s other session.
+Signing out stays signed out after reload. All accounts, signing keys and
+records are generated fixtures. The fixture stores only a synthetic account
+selector in session storage; it is not a production sign-in implementation.
 
 After the locked workspace install, install Python Playwright with Chromium
 and start a **fresh, disposable** MongoDB on loopback. From the workspace root:

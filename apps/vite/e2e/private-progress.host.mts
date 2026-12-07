@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { createRequire } from "node:module";
+import { createInterface } from "node:readline";
 
 const { startProgressFixture } = createRequire(import.meta.url)("../../server/src/student-progress-storage/browser-fixture.ts") as
   typeof import("../../server/src/student-progress-storage/browser-fixture");
@@ -20,7 +21,15 @@ try {
       },
     }],
   });
+  // Synthetic revocation is controlled by the test process, never by an HTTP endpoint.
+  const commands = createInterface({ input: process.stdin });
+  commands.on("line", (command) => {
+    if (command === "revoke-alice-mobile" && fixture.revokeAliceMobile()) {
+      console.log("FORESTASK_FIXTURE_REVOKED");
+    }
+  });
   const stop = async () => {
+    commands.close();
     await vite.close();
     await fixture.close();
     process.exit(0);
