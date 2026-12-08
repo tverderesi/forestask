@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/ui/button";
 import type { TaskDetails } from "./tasks";
@@ -11,6 +12,7 @@ export function AssignmentForm({
   onSave: (details: TaskDetails) => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation();
   const [error, setError] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,12 +36,12 @@ export function AssignmentForm({
 
   return (
     <form
-      aria-label={existing ? "Edit assignment" : "Add an assignment"}
+      aria-label={t(existing ? "demoEditForm" : "demoAddForm")}
       onSubmit={submit}
       className="grid gap-3"
     >
       <label className="grid gap-1">
-        Assignment name
+        {t("demoName")}
         <input
           name="title"
           className="input input-bordered w-full"
@@ -51,20 +53,20 @@ export function AssignmentForm({
           onChange={() => setError(false)}
         />
       </label>
-      {error && <p role="alert" className="text-sm">Enter an assignment name.</p>}
+      {error && <p role="alert" className="text-sm">{t("demoNameRequired")}</p>}
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         <label className="grid gap-1">
-          Subject (optional)
+          {t("demoSubject")}
           <input name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={60} />
         </label>
         <label className="grid gap-1">
-          Deadline (optional)
+          {t("demoDeadline")}
           <input type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">{existing ? "Save changes" : "Add assignment"}</Button>
-        {onCancel && <Button type="button" intent="outline" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit">{t(existing ? "demoSave" : "demoAdd")}</Button>
+        {onCancel && <Button type="button" intent="outline" onClick={onCancel}>{t("demoCancel")}</Button>}
       </div>
     </form>
   );

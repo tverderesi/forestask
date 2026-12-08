@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { formatDeadline } from "./deadline-display";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ForestGrove } from "@/features/Forest/ForestGrove";
 import { Button } from "@/ui/button";
@@ -7,14 +9,23 @@ import { assignmentReducer, readTasks, saveTasks, treeCountFor, type TaskDetails
 
 const views = ["All", "Open", "Completed"] as const;
 type Filter = (typeof views)[number];
+const filterText = {
+  All: { label: "demoFilterAll", empty: "demoEmptyAll" },
+  Open: { label: "demoFilterOpen", empty: "demoEmptyOpen" },
+  Completed: { label: "demoFilterCompleted", empty: "demoEmptyCompleted" },
+} as const satisfies Record<Filter, { label: string; empty: string }>;
+type Announcement = { message: "demoAdded" | "demoSaved" | "demoRestored" | "demoDeletedUndo"; title: string };
 
 export function StudentDemo() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? "en";
+  const formatNumber = new Intl.NumberFormat(locale).format;
   const [{ tasks, lastDeleted }, dispatch] = useReducer(assignmentReducer, undefined, () => ({
     tasks: readTasks(),
     lastDeleted: null,
   }));
   const [editing, setEditing] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const undoButton = useRef<HTMLButtonElement>(null);
   const assignmentsTitle = useRef<HTMLHeadingElement>(null);
@@ -50,7 +61,7 @@ export function StudentDemo() {
       task: { id: crypto.randomUUID(), ...details, xp: 100, completed: false },
     });
     setFilter("All");
-    setAnnouncement(`Added “${details.title}”.`);
+    setAnnouncement({ message: "demoAdded", title: details.title });
   }
 
   function closeEditor(id: string) {
@@ -59,31 +70,30 @@ export function StudentDemo() {
   }
 
   return (
-    <section id="student-demo" lang="en" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <section id="student-demo" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-4xl">
-        <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">Grow your forest</h2>
+        <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{t("demoTitle")}</h2>
         <p className="mb-6 max-w-2xl">
-          Complete assignments to earn XP and grow the original Forestask trees.
-          This demo saves tasks in this browser only; no account or school connection is needed.
+          {t("demoIntro")}
         </p>
-        <a href="#deadlines-title" className="link mb-6 inline-flex min-h-11 items-center">Jump to deadlines</a>
-        {!storageAvailable && <p role="status" className="mb-4">Browser storage is unavailable. Tasks won’t survive a reload.</p>}
+        <a href="#deadlines-title" className="link mb-6 inline-flex min-h-11 items-center">{t("demoJump")}</a>
+        {!storageAvailable && <p role="status" className="mb-4">{t("demoStorageUnavailable")}</p>}
         <div className="grid items-start gap-6 md:grid-cols-2">
           <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="grove-title" className="mb-2 text-xl font-semibold">Your forest</h3>
-            <p className="mb-4" role="status">{xp} XP · {trees} {trees === 1 ? "tree" : "trees"}</p>
+            <h3 id="grove-title" className="mb-2 text-xl font-semibold">{t("demoForest")}</h3>
+            <p className="mb-4" role="status">{t("demoProgress", { count: trees, trees: formatNumber(trees), xp: formatNumber(xp) })}</p>
             <ForestGrove count={trees} />
             <a
               className="link mt-3 inline-block text-sm"
               href={`${import.meta.env.BASE_URL}media/trees/CREDITS-trees.txt`}
-            >Tree art credits</a>
+            >{t("demoCredits")}</a>
           </section>
           <section aria-labelledby="tasks-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 text-xl font-semibold">Assignments</h3>
-            <p role="status" className="sr-only">{announcement}</p>
+            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 text-xl font-semibold">{t("demoAssignments")}</h3>
+            <p role="status" className="sr-only">{announcement && t(announcement.message, { title: announcement.title })}</p>
             {lastDeleted && (
               <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3">
-                <p className="min-w-0 break-words text-sm">Deleted “{lastDeleted.task.title}”.</p>
+                <p className="min-w-0 break-words text-sm">{t("demoDeleted", { title: lastDeleted.task.title })}</p>
                 <button
                   ref={undoButton}
                   type="button"
@@ -91,9 +101,9 @@ export function StudentDemo() {
                   onClick={() => {
                     restoreFocus.current = lastDeleted.task.id;
                     dispatch({ type: "undoDelete" });
-                    setAnnouncement(`Restored “${lastDeleted.task.title}”.`);
+                    setAnnouncement({ message: "demoRestored", title: lastDeleted.task.title });
                   }}
-                >Undo deletion</button>
+                >{t("demoUndo")}</button>
                 <Button
                   type="button"
                   intent="outline"
@@ -103,10 +113,10 @@ export function StudentDemo() {
                     dispatch({ type: "dismissUndo" });
                     assignmentsTitle.current?.focus();
                   }}
-                >Dismiss</Button>
+                >{t("demoDismiss")}</Button>
               </div>
             )}
-            <div role="group" aria-label="Filter assignments" className="mb-4 flex flex-wrap gap-2">
+            <div role="group" aria-label={t("demoFilter")} className="mb-4 flex flex-wrap gap-2">
               {views.map((view) => (
                 <Button
                   type="button"
@@ -118,11 +128,11 @@ export function StudentDemo() {
                     setEditing(null);
                     setFilter(view);
                   }}
-                >{view}</Button>
+                >{t(filterText[view].label)}</Button>
               ))}
             </div>
             {shown.length === 0 ? (
-              <p className="my-4">No {filter.toLowerCase()} assignments.</p>
+              <p className="my-4">{t(filterText[filter].empty)}</p>
             ) : (
               <ul className="mb-5 space-y-2">
                 {shown.map((task) => (
@@ -141,33 +151,33 @@ export function StudentDemo() {
                     </label>
                     <p className="ml-7 break-words text-sm">
                       {task.subject && <>{task.subject} · </>}
-                      {task.due && <>Due <time dateTime={task.due}>{task.due}</time> · </>}
-                      {task.xp} XP
+                      {task.due && <>{t("demoDue")} <time dateTime={task.due}>{formatDeadline(task.due, locale)}</time> · </>}
+                      {t("demoXp", { xp: formatNumber(task.xp) })}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
                         className="btn btn-outline btn-sm min-h-11"
-                        aria-label={`Edit ${task.title}`}
+                        aria-label={t("demoEditTask", { title: task.title })}
                         aria-expanded={editing === task.id}
                         ref={(button) => {
                           if (button) editButtons.current.set(task.id, button);
                           else editButtons.current.delete(task.id);
                         }}
                         onClick={() => editing === task.id ? closeEditor(task.id) : setEditing(task.id)}
-                      >Edit</button>
+                      >{t("demoEdit")}</button>
                       <Button
                         type="button"
                         intent="outline"
                         size="sm"
                         className="min-h-11"
-                        aria-label={`Delete ${task.title}`}
+                        aria-label={t("demoDeleteTask", { title: task.title })}
                         onClick={() => {
                           if (editing === task.id) setEditing(null);
                           dispatch({ type: "delete", id: task.id });
-                          setAnnouncement(`Deleted “${task.title}”. You can undo the deletion.`);
+                          setAnnouncement({ message: "demoDeletedUndo", title: task.title });
                         }}
-                      >Delete</Button>
+                      >{t("demoDelete")}</Button>
                     </div>
                     {editing === task.id && (
                       <div className="mt-4 border-t border-base-300 pt-4">
@@ -176,7 +186,7 @@ export function StudentDemo() {
                           onSave={(details) => {
                             dispatch({ type: "edit", id: task.id, details });
                             closeEditor(task.id);
-                            setAnnouncement(`Saved “${details.title}”.`);
+                            setAnnouncement({ message: "demoSaved", title: details.title });
                           }}
                           onCancel={() => closeEditor(task.id)}
                         />
