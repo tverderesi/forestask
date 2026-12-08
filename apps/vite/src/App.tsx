@@ -1,11 +1,15 @@
 import { BaseLayout } from "@/components/layout";
 import { LandingPage } from "@/features/LandingPage";
 
+import { LocalizationProvider } from "@/config/translation/localization-provider";
+
 function App() {
   return (
-    <BaseLayout>
-      <LandingPage />
-    </BaseLayout>
+    <LocalizationProvider>
+      <BaseLayout>
+        <LandingPage />
+      </BaseLayout>
+    </LocalizationProvider>
   );
 }
 

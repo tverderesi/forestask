@@ -17,6 +17,10 @@ that experience, not interchangeable loading art.
   without instructions. See the [mobile study guide](docs/student-demo-mobile-study.md).
 - [x] Add assignment editing, deletion with undo, and an upcoming-deadlines
   view before expanding the reward system.
+- [x] Localize the Vite landing page and navigation in English, Brazilian
+  Portuguese and Spanish.
+- [x] Bring the student demo into the same [localization boundary](docs/vite-localization.md),
+  including form feedback, deadlines and accessible grove controls.
 
 The student demo is not connected to school accounts or MongoDB. The legacy CRA frontend is still deployed separately. Its server now responds to
 health checks but no longer serves the old account API. The old client’s task cards and XP were
@@ -34,6 +38,8 @@ or modified. The old sign-in and profile pages remain visible in the separate
   the approved API. No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
+  A [protected sample workspace](docs/student-progress-contract.md#hosted-review-preview)
+  exercises the ported UI without using real sign-in or account data.
 - [ ] Check whether a separately hosted legacy task store contains real records. If
   it does, require an owner-approved export, map records to verified accounts,
   and validate counts, deadlines and earned XP in a dry run before importing.
@@ -47,9 +53,22 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [ ] Deliver a narrow teacher loop first: create one assignment, publish it to one
   class, and see its completion status. Add class membership and audit access
   before real student records are used.
-- [ ] Add reminders, offline viewing, and more forest customisation only after the
-  core loop is reliable. Consider optional species and decorations before coins,
-  shops, or timed reward pressure.
+- [ ] Add reminders and offline viewing only after the core loop is reliable.
+- [x] Let students arrange the trees they earn from finishing tasks. Keep the
+  original growth animation. Start with moving trees and leaving clearings;
+  make placement usable on touch and with a keyboard, and save positions across
+  reloads. Moving a tree must not change task completion or earned progress.
+  Keep saved positions by stable earned slot when a tree temporarily disappears.
+  If its former spot is occupied, give the returning tree a free spot without
+  moving any visible trees.
+  - Implemented and deployed in [#189](https://github.com/tverderesi/forestask/pull/189); student usability validation remains open.
+  - Acceptance: complete the 100 and 150 XP demo assignments, move the second
+    tree, and reload. Reopen and re-complete the 150 XP assignment. The second
+    tree returns to its saved spot if free and the first tree stays put. Repeat
+    with deleting and undoing the completed assignment, and check the occupied
+    spot fallback.
+- [ ] Try decorative paths once arranging trees feels good. Keep harvesting,
+  daily maintenance, shops, and timed rewards out of the first layout.
 - [ ] Decide separately whether to ship grades, analytics, real-time chat, and
   admin tools based on clear student and teacher needs. They are not currently shipped.
 

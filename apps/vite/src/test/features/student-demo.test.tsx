@@ -4,16 +4,20 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { StudentDemo } from "@/features/StudentDemo";
 import { assignmentReducer, deadlinesFor, localDay, storageKey, treeCountFor } from "@/features/StudentDemo/tasks";
+import { localeStorageKey } from "@/config/translation/locale";
+import { LocalizationProvider } from "@/config/translation/localization-provider";
 import { Hero } from "@/features/LandingPage/Hero";
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(localeStorageKey, "en");
 });
 
 describe("legacy forest migration", () => {
   it("keeps the layered tree on the landing page and lets visitors pause it", async () => {
     const user = userEvent.setup();
-    const { container } = render(<Hero />);
+    localStorage.setItem(localeStorageKey, "en");
+    const { container } = render(<LocalizationProvider><Hero /></LocalizationProvider>);
     const tree = container.querySelector("svg");
     expect(tree?.querySelectorAll("path")).toHaveLength(5);
     expect(tree).toHaveAttribute("data-motion", "play");
@@ -27,7 +31,7 @@ describe("legacy forest migration", () => {
 
   it("grows a tree on completion, restores progress on reload, and supports undo", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<StudentDemo />);
+    const { unmount } = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const assignment = screen.getByRole("checkbox", { name: "Read the next chapter" });
     expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
 
@@ -37,7 +41,7 @@ describe("legacy forest migration", () => {
     expect(forest.querySelector("img")).toHaveAttribute("src", "/media/trees/1.png");
     unmount();
 
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     const restored = screen.getByRole("checkbox", { name: "Read the next chapter" });
     expect(restored).toBeChecked();
@@ -45,9 +49,32 @@ describe("legacy forest migration", () => {
     expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
   });
 
+  it("keeps grove placement separate for two preview accounts and the public demo", async () => {
+    const user = userEvent.setup();
+    const defaults = [{ id: "same-task", title: "Sample", subject: "", due: "", xp: 100, completed: true }];
+    sessionStorage.clear();
+    const mount = (name: string) => render(
+      <LocalizationProvider><StudentDemo store={{ storage: sessionStorage, key: name, defaults }} /></LocalizationProvider>,
+    );
+    const first = mount("alex");
+    await act(() => user.click(screen.getByRole("button", { name: "Tree 1, plot 1" })));
+    await act(() => user.click(screen.getByRole("button", { name: "Empty plot 6" })));
+    expect(screen.getByRole("button", { name: "Tree 1, plot 6" })).toBeInTheDocument();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    first.unmount();
+
+    const second = mount("sam");
+    expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
+    expect(localStorage.getItem("forestask.demo-grove.v1")).toBeNull();
+    second.unmount();
+
+    mount("alex");
+    expect(screen.getByRole("button", { name: "Tree 1, plot 6" })).toBeInTheDocument();
+  });
+
   it("adds a tagged assignment and filters cards by completion", async () => {
     const user = userEvent.setup();
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const tasks = within(screen.getByRole("region", { name: "Assignments" }));
     await user.type(tasks.getByLabelText("Assignment name"), "Write an outline");
     await user.type(tasks.getByLabelText("Subject (optional)"), "English");
@@ -55,7 +82,7 @@ describe("legacy forest migration", () => {
     await act(() => user.click(tasks.getByRole("button", { name: "Add assignment" })));
     const newTask = tasks.getByRole("checkbox", { name: "Write an outline" });
     expect(tasks.getByText(/English.*Due/)).toBeInTheDocument();
-    expect(tasks.getByText("2027-01-03")).toBeInTheDocument();
+    expect(tasks.getByText("Jan 3, 2027")).toHaveAttribute("datetime", "2027-01-03");
 
     await act(() => user.click(newTask));
     await act(() => user.click(tasks.getByRole("button", { name: "Completed" })));
@@ -69,12 +96,12 @@ describe("legacy forest migration", () => {
   it("uses the original XP thresholds and recovers from invalid saved tasks", () => {
     expect([99, 100, 249, 250, 4500].map(treeCountFor)).toEqual([0, 1, 1, 2, 11]);
     localStorage.setItem(storageKey, JSON.stringify([{ id: 42 }]));
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
   it("edits an assignment inline without changing its completed XP and persists the new details", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<StudentDemo />);
+    const { unmount } = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const chapter = screen.getByRole("checkbox", { name: "Read the next chapter" });
     await act(() => user.click(chapter));
     await act(() => user.click(screen.getByRole("button", { name: "Edit Read the next chapter" })));
@@ -90,13 +117,13 @@ describe("legacy forest migration", () => {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
     expect(saved[0]).toMatchObject({ id: "reading", completed: true, xp: 100, title: "Read chapter two", subject: "English", due: "2027-02-08" });
     unmount();
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     expect(screen.getByRole("checkbox", { name: "Read chapter two" })).toBeChecked();
   });
 
   it("cancels an edit without saving it and puts focus back on the edit action", async () => {
     const user = userEvent.setup();
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const edit = screen.getByRole("button", { name: "Edit Read the next chapter" });
     await act(() => user.click(edit));
     const form = within(screen.getByRole("form", { name: "Edit assignment" }));
@@ -109,7 +136,7 @@ describe("legacy forest migration", () => {
 
   it("removes and restores a completed task, preserving its original position and XP exactly once", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<StudentDemo />);
+    const { unmount } = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     await act(() => user.click(screen.getByRole("checkbox", { name: "Read the next chapter" })));
     await act(() => user.click(screen.getByRole("button", { name: "Delete Read the next chapter" })));
     expect(screen.queryByRole("checkbox", { name: "Read the next chapter" })).not.toBeInTheDocument();
@@ -123,7 +150,7 @@ describe("legacy forest migration", () => {
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo deletion" })).not.toBeInTheDocument();
     unmount();
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
@@ -141,12 +168,16 @@ describe("legacy forest migration", () => {
     ];
     localStorage.setItem(storageKey, JSON.stringify(tasks));
     const user = userEvent.setup();
-    render(<StudentDemo />);
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const deadlines = within(screen.getByRole("region", { name: "Deadlines" }));
     const upcoming = within(deadlines.getByRole("list", { name: "Upcoming" }));
-    expect(upcoming.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Due todayMathToday", "SoonerMath2099-06-10", "LaterMath2099-07-10",
+    const ordered = upcoming.getAllByRole("listitem");
+    expect(ordered.map((item) => item.querySelector("time")?.dateTime)).toEqual([
+      today, "2099-06-10", "2099-07-10",
     ]);
+    expect(within(ordered[0]).getByText("Today")).toHaveAttribute("datetime", today);
+    expect(within(ordered[1]).getByText("Sooner")).toBeInTheDocument();
+    expect(within(ordered[2]).getByText("Later")).toBeInTheDocument();
     expect(within(deadlines.getByRole("list", { name: "Overdue" })).getByText("Past")).toBeInTheDocument();
     expect(deadlines.queryByText("Done")).not.toBeInTheDocument();
     expect(deadlines.queryByText("Undated")).not.toBeInTheDocument();
@@ -166,4 +197,67 @@ describe("legacy forest migration", () => {
     expect(assignmentReducer(restored, { type: "undoDelete" })).toBe(restored);
   });
 
+});
+
+describe("arranging earned trees", () => {
+  it("moves a tree with the keyboard, saves the plot, and restores it after reopening or undo", async () => {
+    const user = userEvent.setup();
+    const first = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    await user.click(screen.getByRole("checkbox", { name: "Read the next chapter" }));
+    await user.click(screen.getByRole("checkbox", { name: "Try five practice problems" }));
+    screen.getByRole("button", { name: "Tree 2, plot 2" }).focus();
+    await user.keyboard("{Enter}{Tab}{Tab}{Enter}");
+    expect(screen.getByRole("button", { name: "Tree 2, plot 4" })).toHaveFocus();
+    expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
+    first.unmount();
+
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    expect(screen.getByRole("button", { name: "Tree 2, plot 4" })).toBeInTheDocument();
+    const practice = screen.getByRole("checkbox", { name: "Try five practice problems" });
+    await user.click(practice);
+    expect(screen.queryByRole("button", { name: "Tree 2, plot 4" })).not.toBeInTheDocument();
+    await user.click(practice);
+    await user.click(screen.getByRole("button", { name: "Delete Try five practice problems" }));
+    await user.click(screen.getByRole("button", { name: "Undo deletion" }));
+    expect(screen.getByRole("button", { name: "Tree 2, plot 4" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
+  });
+
+  it("restores a tree to a free plot if its former plot is taken, without moving visible trees", async () => {
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    await user.click(screen.getByRole("checkbox", { name: "Read the next chapter" }));
+    const practice = screen.getByRole("checkbox", { name: "Try five practice problems" });
+    await user.click(practice);
+    await user.click(screen.getByRole("button", { name: "Tree 2, plot 2" }));
+    await user.click(screen.getByRole("button", { name: "Empty plot 4" }));
+    await user.click(practice);
+    await user.click(screen.getByRole("button", { name: "Tree 1, plot 1" }));
+    await user.click(screen.getByRole("button", { name: "Empty plot 4" }));
+    await user.click(practice);
+    expect(screen.getByRole("button", { name: "Tree 1, plot 4" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tree 2, plot 1" })).toBeInTheDocument();
+    expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
+  });
+});
+
+it("cancels placement from the keyboard and undoes a completed move without changing XP", async () => {
+  const user = userEvent.setup();
+  const first = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+  await user.click(screen.getByRole("checkbox", { name: "Read the next chapter" }));
+  const tree = screen.getByRole("button", { name: "Tree 1, plot 1" });
+  await user.click(tree);
+  await user.keyboard("{Tab}{Escape}");
+  expect(tree).toHaveFocus();
+  expect(tree).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("button", { name: "Undo tree move" })).not.toBeInTheDocument();
+  await user.click(tree);
+  await user.click(screen.getByRole("button", { name: "Empty plot 6" }));
+  await user.click(screen.getByRole("button", { name: "Undo tree move" }));
+  expect(tree).toHaveFocus();
+  expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+  first.unmount();
+
+  render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+  expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
 });

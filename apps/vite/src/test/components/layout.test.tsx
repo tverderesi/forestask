@@ -2,6 +2,7 @@ import "@testing-library/jest-dom";
 import { render } from "@testing-library/react";
 import { expect, describe, test, beforeAll, vi } from "vitest";
 import { BaseLayout } from "@/components/layout";
+import { LocalizationProvider } from "@/config/translation/localization-provider";
 import { ThemeProvider } from "@/ui/theme-changer";
 
 describe("BaseLayout", () => {
@@ -22,12 +23,14 @@ describe("BaseLayout", () => {
   });
   test("renders children", () => {
     const { getByText } = render(
-      <ThemeProvider>
-        <BaseLayout>
-          <div>Child 1</div>
-          <div>Child 2</div>
-        </BaseLayout>
-      </ThemeProvider>,
+      <LocalizationProvider>
+        <ThemeProvider>
+          <BaseLayout>
+            <div>Child 1</div>
+            <div>Child 2</div>
+          </BaseLayout>
+        </ThemeProvider>
+      </LocalizationProvider>,
     );
 
     expect(getByText("Child 1")).toBeInTheDocument();
@@ -36,11 +39,13 @@ describe("BaseLayout", () => {
 
   test("applies custom className", () => {
     const { container } = render(
-      <ThemeProvider>
-        <BaseLayout className="custom-class">
-          <div>Child</div>
-        </BaseLayout>
-      </ThemeProvider>,
+      <LocalizationProvider>
+        <ThemeProvider>
+          <BaseLayout className="custom-class">
+            <div>Child</div>
+          </BaseLayout>
+        </ThemeProvider>
+      </LocalizationProvider>,
     );
 
     expect(container.firstChild).toHaveClass("custom-class");
