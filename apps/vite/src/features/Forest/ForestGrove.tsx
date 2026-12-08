@@ -1,12 +1,20 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { layOutTrees, moveTree, plotCount, readGrove, saveGrove } from "./groveLayout";
 
 const spriteOrder = [1, 2, 3, 4, 0] as const;
+type GroveNotice =
+  | { kind: "cancelled" }
+  | { kind: "selected"; tree: number }
+  | { kind: "moved"; tree: number; plot: number; saved: boolean }
+  | { kind: "undone"; saved: boolean };
 
 export function ForestGrove({ count }: { count: number }) {
+  const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? "en").format;
   const [preferred, setPreferred] = useState(readGrove);
   const [selected, setSelected] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<GroveNotice | null>(null);
   const [lastMove, setLastMove] = useState<{ layout: typeof preferred; slot: number } | null>(null);
   const cells = useRef(new Map<number, HTMLButtonElement>());
   const instructions = useRef<HTMLParagraphElement>(null);
@@ -17,7 +25,7 @@ export function ForestGrove({ count }: { count: number }) {
   useEffect(() => {
     if (selected !== null && selected >= count) {
       setSelected(null);
-      setNotice("");
+      setNotice(null);
     }
   }, [count, selected]);
 
@@ -30,7 +38,7 @@ export function ForestGrove({ count }: { count: number }) {
   function cancelMove() {
     if (picked === null) return;
     setSelected(null);
-    setNotice("Move cancelled.");
+    setNotice({ kind: "cancelled" });
     cells.current.get(plots[picked])?.focus();
   }
 
@@ -43,14 +51,14 @@ export function ForestGrove({ count }: { count: number }) {
     setLastMove(null);
     setSelected(null);
     const saved = saveGrove(lastMove.layout);
-    setNotice("Last tree move undone." + (saved ? "" : " This won’t survive a reload."));
+    setNotice({ kind: "undone", saved });
   }
 
   function choosePlot(plot: number) {
     const tree = plots.indexOf(plot);
     if (tree !== -1) {
       setSelected(tree === picked ? null : tree);
-      setNotice(tree === picked ? "Move cancelled." : `Tree ${tree + 1} selected. Choose an empty plot.`);
+      setNotice(tree === picked ? { kind: "cancelled" } : { kind: "selected", tree: tree + 1 });
       return;
     }
     if (picked === null) return;
@@ -58,17 +66,27 @@ export function ForestGrove({ count }: { count: number }) {
     setLastMove({ layout: preferred, slot: picked });
     setPreferred(next);
     setSelected(null);
-    setNotice(`Moved tree ${picked + 1} to plot ${plot + 1}.` +
-      (saveGrove(next) ? "" : " Browser storage is unavailable; this move won’t survive a reload."));
+    setNotice({ kind: "moved", tree: picked + 1, plot: plot + 1, saved: saveGrove(next) });
+  }
+
+  function message(event: GroveNotice): string {
+    switch (event.kind) {
+      case "cancelled": return t("groveCancelled");
+      case "selected": return t("groveSelected", { tree: number(event.tree) });
+      case "moved": return t(event.saved ? "groveMoved" : "groveMovedUnsaved", {
+        tree: number(event.tree), plot: number(event.plot),
+      });
+      case "undone": return t(event.saved ? "groveUndone" : "groveUndoneUnsaved");
+    }
   }
 
   return (
     <div>
       <p ref={instructions} tabIndex={-1} className="mb-2 text-sm">
-        {count === 0 ? "Your first tree is waiting to grow." : "Pick a tree, then an empty plot to move it."}
+        {t(count === 0 ? "groveEmpty" : "groveInstructions")}
       </p>
       {count > 0 && <div className="grid grid-cols-4 gap-1 rounded-2xl bg-gradient-to-t from-success/20 to-base-200 p-2"
-        role="group" aria-label="Arrange your grove" onKeyDown={(event) => {
+        role="group" aria-label={t("groveArrange")} onKeyDown={(event) => {
           if (event.key === "Escape" && picked !== null) {
             event.preventDefault();
             cancelMove();
@@ -76,7 +94,8 @@ export function ForestGrove({ count }: { count: number }) {
         }}>
         {Array.from({ length: plotCount }, (_, plot) => {
           const tree = plots.indexOf(plot);
-          const name = tree === -1 ? `Empty plot ${plot + 1}` : `Tree ${tree + 1}, plot ${plot + 1}`;
+          const name = tree === -1 ? t("groveEmptyPlot", { plot: number(plot + 1) })
+            : t("groveTreePlot", { tree: number(tree + 1), plot: number(plot + 1) });
           return <button key={plot} type="button" aria-label={name}
             ref={(element) => {
               if (element) cells.current.set(plot, element);
@@ -92,9 +111,9 @@ export function ForestGrove({ count }: { count: number }) {
         })}
       </div>}
       {lastMove && <button type="button" className="btn btn-ghost min-h-11" onClick={undoMove}>
-        Undo tree move
+        {t("groveUndo")}
       </button>}
-      <p role="status" className="min-h-5 text-sm">{notice}</p>
+      <p role="status" className="min-h-5 text-sm">{notice && message(notice)}</p>
     </div>
   );
 }

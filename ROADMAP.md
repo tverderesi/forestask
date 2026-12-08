@@ -19,7 +19,7 @@ that experience, not interchangeable loading art.
   view before expanding the reward system.
 - [x] Localize the Vite landing page and navigation in English, Brazilian
   Portuguese and Spanish.
-- [ ] Bring the student demo into the same [localization boundary](docs/vite-localization.md),
+- [x] Bring the student demo into the same [localization boundary](docs/vite-localization.md),
   including form feedback, deadlines and accessible grove controls.
 
 The student demo is not connected to school accounts or MongoDB. The legacy CRA frontend is still deployed separately. Its server now responds to
