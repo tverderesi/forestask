@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { layOutTrees, moveTree, plotCount, readGrove, saveGrove } from "./groveLayout";
 
 const spriteOrder = [1, 2, 3, 4, 0] as const;
@@ -7,6 +7,10 @@ export function ForestGrove({ count }: { count: number }) {
   const [preferred, setPreferred] = useState(readGrove);
   const [selected, setSelected] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  const [lastMove, setLastMove] = useState<{ layout: typeof preferred; slot: number } | null>(null);
+  const cells = useRef(new Map<number, HTMLButtonElement>());
+  const instructions = useRef<HTMLParagraphElement>(null);
+  const restoreFocus = useRef<number | null>(null);
   const plots = layOutTrees(count, preferred);
   const picked = selected !== null && selected < plots.length ? selected : null;
 
@@ -17,6 +21,31 @@ export function ForestGrove({ count }: { count: number }) {
     }
   }, [count, selected]);
 
+  useLayoutEffect(() => {
+    if (restoreFocus.current === null) return;
+    (cells.current.get(restoreFocus.current) ?? instructions.current)?.focus();
+    restoreFocus.current = null;
+  }, [preferred]);
+
+  function cancelMove() {
+    if (picked === null) return;
+    setSelected(null);
+    setNotice("Move cancelled.");
+    cells.current.get(plots[picked])?.focus();
+  }
+
+  function undoMove() {
+    if (!lastMove) return;
+    const restored = layOutTrees(count, lastMove.layout);
+    // Preserve focus even if the moved tree is no longer earned.
+    restoreFocus.current = restored[lastMove.slot] ?? restored[0] ?? -1;
+    setPreferred(lastMove.layout);
+    setLastMove(null);
+    setSelected(null);
+    const saved = saveGrove(lastMove.layout);
+    setNotice("Last tree move undone." + (saved ? "" : " This won’t survive a reload."));
+  }
+
   function choosePlot(plot: number) {
     const tree = plots.indexOf(plot);
     if (tree !== -1) {
@@ -26,6 +55,7 @@ export function ForestGrove({ count }: { count: number }) {
     }
     if (picked === null) return;
     const next = moveTree(preferred, count, picked, plot);
+    setLastMove({ layout: preferred, slot: picked });
     setPreferred(next);
     setSelected(null);
     setNotice(`Moved tree ${picked + 1} to plot ${plot + 1}.` +
@@ -34,15 +64,24 @@ export function ForestGrove({ count }: { count: number }) {
 
   return (
     <div>
-      <p className="mb-2 text-sm">
+      <p ref={instructions} tabIndex={-1} className="mb-2 text-sm">
         {count === 0 ? "Your first tree is waiting to grow." : "Pick a tree, then an empty plot to move it."}
       </p>
       {count > 0 && <div className="grid grid-cols-4 gap-1 rounded-2xl bg-gradient-to-t from-success/20 to-base-200 p-2"
-        role="group" aria-label="Arrange your grove">
+        role="group" aria-label="Arrange your grove" onKeyDown={(event) => {
+          if (event.key === "Escape" && picked !== null) {
+            event.preventDefault();
+            cancelMove();
+          }
+        }}>
         {Array.from({ length: plotCount }, (_, plot) => {
           const tree = plots.indexOf(plot);
           const name = tree === -1 ? `Empty plot ${plot + 1}` : `Tree ${tree + 1}, plot ${plot + 1}`;
           return <button key={plot} type="button" aria-label={name}
+            ref={(element) => {
+              if (element) cells.current.set(plot, element);
+              else cells.current.delete(plot);
+            }}
             aria-pressed={tree === -1 ? undefined : picked === tree}
             disabled={tree === -1 && picked === null}
             onClick={() => choosePlot(plot)}
@@ -52,6 +91,9 @@ export function ForestGrove({ count }: { count: number }) {
           </button>;
         })}
       </div>}
+      {lastMove && <button type="button" className="btn btn-ghost min-h-11" onClick={undoMove}>
+        Undo tree move
+      </button>}
       <p role="status" className="min-h-5 text-sm">{notice}</p>
     </div>
   );

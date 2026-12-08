@@ -209,3 +209,24 @@ describe("arranging earned trees", () => {
     expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
   });
 });
+
+it("cancels placement from the keyboard and undoes a completed move without changing XP", async () => {
+  const user = userEvent.setup();
+  const first = render(<StudentDemo />);
+  await user.click(screen.getByRole("checkbox", { name: "Read the next chapter" }));
+  const tree = screen.getByRole("button", { name: "Tree 1, plot 1" });
+  await user.click(tree);
+  await user.keyboard("{Tab}{Escape}");
+  expect(tree).toHaveFocus();
+  expect(tree).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("button", { name: "Undo tree move" })).not.toBeInTheDocument();
+  await user.click(tree);
+  await user.click(screen.getByRole("button", { name: "Empty plot 6" }));
+  await user.click(screen.getByRole("button", { name: "Undo tree move" }));
+  expect(tree).toHaveFocus();
+  expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+  first.unmount();
+
+  render(<StudentDemo />);
+  expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
+});
