@@ -20,7 +20,7 @@
   },
   "homepage": "https://github.com/tverderesi/woovi_challenge#readme",
   "dependencies": {
-    "@apollo/server": "^4.13.0",
+    "@apollo/server": "^5.5.0",
     "apollo-link-context": "^1.0.20",
     "bcrypt": "^5.1.1",
     "bcryptjs": "^2.4.3",
@@ -38,7 +38,7 @@
     "mongoose": "^8.24.7",
     "react-datepicker": "^6.6.0",
     "winston": "^3.13.0",
-    "zod": "^3.22.4"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",

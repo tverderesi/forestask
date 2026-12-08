@@ -1,47 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { useState, type FormEvent } from "react";
 import { Button } from "@/ui/button";
-import { activityLabels, activityTypes, isActivityType } from "./assignment-activity";
-import type { TaskDetails } from "./tasks";
+import { activityLabels } from "./activity-labels";
+import type { Task } from "../entities/assignment";
+import { useStudentDemo } from "../context";
 
-export function AssignmentForm({
-  existing,
-  onSave,
-  onCancel,
-}: {
-  existing?: TaskDetails;
-  onSave: (details: TaskDetails) => void;
-  onCancel?: () => void;
-}) {
+export function AssignmentForm({ existing }: { existing?: Task }) {
   const { t } = useTranslation();
-  const [error, setError] = useState(false);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const title = String(data.get("title") ?? "").trim();
-    if (!title) {
-      setError(true);
-      form.querySelector("input")?.focus();
-      return;
-    }
-    const activity = data.get("activity");
-    onSave({
-      title,
-      subject: String(data.get("subject") ?? "").trim(),
-      due: String(data.get("due") ?? ""),
-      activity: isActivityType(activity) ? activity : undefined,
-      instructions: String(data.get("instructions") ?? "").trim() || undefined,
-    });
-    setError(false);
-    if (!existing) form.reset();
-  }
+  const { formErrors, formLimits, activityTypes, submitForm, setFormError, closeEditor } = useStudentDemo();
+  const mode = existing ? "edit" : "add";
+  const error = formErrors[mode];
 
   return (
     <form
       aria-label={t(existing ? "demoEditForm" : "demoAddForm")}
-      onSubmit={submit}
+      onSubmit={(event) => submitForm(event, mode, existing?.id)}
       className="grid gap-3"
     >
       <label className="grid gap-1">
@@ -52,16 +24,16 @@ export function AssignmentForm({
           defaultValue={existing?.title}
           autoFocus={Boolean(existing)}
           required
-          maxLength={120}
+          maxLength={formLimits.title}
           aria-invalid={error || undefined}
-          onChange={() => setError(false)}
+          onChange={() => setFormError(mode, false)}
         />
       </label>
       {error && <p role="alert" className="text-sm">{t("demoNameRequired")}</p>}
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         <label className="grid gap-1">
           {t("demoSubject")}
-          <input name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={60} />
+          <input name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={formLimits.subject} />
         </label>
         <label className="grid gap-1">
           {t("demoDeadline")}
@@ -82,12 +54,12 @@ export function AssignmentForm({
           className="textarea textarea-bordered w-full"
           defaultValue={existing?.instructions}
           rows={3}
-          maxLength={2000}
+          maxLength={formLimits.instructions}
         />
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit">{t(existing ? "demoSave" : "demoAdd")}</Button>
-        {onCancel && <Button type="button" intent="outline" onClick={onCancel}>{t("demoCancel")}</Button>}
+        {existing && <Button type="button" intent="outline" onClick={() => closeEditor(existing.id)}>{t("demoCancel")}</Button>}
       </div>
     </form>
   );
