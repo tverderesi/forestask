@@ -33,3 +33,19 @@ window in tests is a fixture, not a production setting.
 - Keep the current demo and legacy service independent. This draft does not
   choose a production policy, activate retention jobs, or authorize import
   or inspection of legacy records.
+
+## Synthetic backup rehearsal
+
+The in-memory CI fixture snapshots completed assignments for two students.
+After one student deletes an assignment or their account, the rehearsal
+restores the earlier snapshot to an isolated view and replays deletion markers.
+It verifies that removed XP does not return and that the second student's
+same-ID assignment is unaffected. A gap, duplicate sequence or misordered
+marker makes the rehearsal fail closed.
+
+A real recovery must verify the backup's own coverage and the deletion
+ledger's completeness independently, before serving recovered data. The
+fixture trusts synthetic sequence boundaries supplied by the test. It does
+not handle real backup files, guarantee durability, or decide how retention
+markers are protected and expired. Keep recovered data isolated until those
+checks and a separate recovery drill pass.
