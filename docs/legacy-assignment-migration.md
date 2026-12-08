@@ -1,7 +1,8 @@
 # Legacy assignment migration runbook
 
-**Status: unconfirmed source; no live records accessed or changed.** This runbook
-is not approval to export, import, delete, or contact anyone.
+**Status: selected for verified migration; real source and ownership still
+unconfirmed. No live records accessed or changed.** This runbook is not approval
+to export, import, delete, or contact anyone.
 
 ## What the repository establishes
 
@@ -76,3 +77,55 @@ only untouched rows from that batch; if a row has a later edit, stop and
 reconcile instead of erasing it. Check counts, dates, edits, access boundaries
 and XP after rollback. Retire the old app only by separate approval after
 equivalent flows, tested fallback and secure cleanup of working copies.
+
+
+## Tested migration boundary
+
+`apps/server/src/student-progress-migration` implements a synthetic-testable,
+dry-run-first migration core. There is no HTTP route, implicit database, real
+export reader, or production write command. The existing student progress
+domain remains authoritative for validation, completion and XP. Run:
+
+```sh
+corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress-migration/legacy-migration.test.ts
+```
+
+Normalize the source into bounded batches of at most 500 candidate cards with
+operator-attested `legacyOwnerId` per card and a verified one-to-one mapping to an
+active, eligible new student account. A generic user record, legacy JWT,
+email/name match, demo contract or unverified browser state is not evidence.
+The original export must be protected; only IDs and minimal fields approved
+for the isolated importer are projected. Current fixture tests fabricate
+their owner IDs and do not read the checked-in sample store.
+
+The input accepts canonical date-only deadlines. For ISO timestamps, date
+truncation is blocked unless the source owner establishes that the stored UTC
+date represents the student's actual calendar deadline. Otherwise normalize
+using independently verified timezone context before passing a date-only
+string. The legacy card shape has a checked flag but does not establish a
+completion instant. Completed rows are quarantined by default. The phase can
+represent them as *observed complete as of the snapshot* only after explicit
+policy approval; this does not claim the student completed it at that time.
+Checked cards whose legacy XP differs from the new server award are
+quarantined even if their completion state is confirmed; no silent pro-rating
+or historical XP override is implemented. Open cards award nothing.
+
+| State | Guard | Result |
+| --- | --- | --- |
+| Candidate / quarantined / already imported | Valid shape, unique ID within source, independently verified owner, accepted date/completion semantics, no target conflict | Aggregate-only report; no writes |
+| Reviewed → applied | Exact current plan ID, zero quarantined rows, one atomic transaction | Only add assignments; attach source fingerprints and guarded rollback receipts |
+| Applied → applied | Exact approved batch retried | No additional rows or XP |
+| Applied → rolled back | Every row still matches the batch digest and receipt | Remove only those untouched owner/ID pairs in one atomic transaction |
+| Applied → unchanged | Any later edit, ownership/receipt change, missing record, or conflict | Reject the entire rollback, reconcile manually |
+
+Invariants: the assignments and receipts are committed together; source IDs
+are namespaced and a remap cannot silently duplicate progress; XP is derived
+from the target assignment completion exactly once; an existing target never
+gets overwritten; reports contain no titles, dates, account IDs or legacy IDs.
+Plan IDs and rollback digests are internal audit handles and not authorization
+tokens. Keep them and the manifest private; retain only as long as required.
+Future production infrastructure must honor the atomic store port, enforce
+authoritative enrollment and export provenance, scope reads to the approved
+batch keys, and test using an isolated replica set with the real persistence
+adapter. Test migration and rollback against a safe copy only, and obtain the
+separately reviewed exact pilot and cutover approvals.

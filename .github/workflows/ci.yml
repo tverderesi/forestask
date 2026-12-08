@@ -72,6 +72,8 @@ jobs:
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress/assignments.test.ts
       - name: Test student identity and private storage without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-identity/principal.test.ts src/student-progress-storage/mongo-assignments.test.ts src/student-progress-storage/retention-report.test.ts src/student-progress-storage/backup-rehearsal.test.ts
+      - name: Rehearse the legacy migration on synthetic data
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress-migration/legacy-migration.test.ts
       - name: Verify signed sessions and progress on disposable MongoDB
         shell: bash
         run: |
