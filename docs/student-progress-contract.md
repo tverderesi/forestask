@@ -102,3 +102,13 @@ expose the fixture in the public build.
 4. Connect the Vite client only after those gates pass. Check same-account
    progress on two devices, expired session, offline and failed-save states,
    stale edits, and no duplicate XP after a retry.
+
+### Hosted review preview
+
+The protected Vercel preview for this draft has a separate page at
+`/student-preview.html`. It uses the private trial screens with two synthetic
+accounts and tab-local fixture progress. It does not connect to the private
+API, a real sign-in provider or MongoDB. Vercel workspace authentication
+protects access to the deployment; the names on the page are not credentials.
+The page is excluded from production and other branch builds. Do not promote
+this deployment or remove its access protection.

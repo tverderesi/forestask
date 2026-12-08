@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["CI", "PUBLIC_URL", "REACT_APP_*", "VITE_*"],
+      "env": ["CI", "PUBLIC_URL", "REACT_APP_*", "VITE_*", "VERCEL_ENV", "VERCEL_GIT_COMMIT_REF"],
       "outputs": [".next/**", "!.next/cache/**", "build/**", "dist/**"]
     },
     "deploy": {
