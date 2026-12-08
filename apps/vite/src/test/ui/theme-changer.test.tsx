@@ -1,8 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, test, expect, beforeEach, vi } from "vitest";
 import { useTheme, ThemeProvider } from "@/ui/theme-changer";
-import { render } from "@testing-library/react";
-import { act } from "react-dom/test-utils";
+import { act, render } from "@testing-library/react";
 
 describe("useTheme", () => {
   beforeEach(() => {

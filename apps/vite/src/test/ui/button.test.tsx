@@ -50,11 +50,12 @@ describe("Button", () => {
   test("renders button as child element", () => {
     render(
       <Button asChild>
-        <a href="">Hello</a>
+        <a href="#student-demo">Hello</a>
       </Button>
     );
-    const buttonElement = screen.getByRole("link");
-    expect(buttonElement).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Hello" });
+    expect(link).toHaveAttribute("href", "#student-demo");
+    expect(link).toHaveClass(buttonVariants());
   });
 
   test("calls onClick handler when clicked", () => {
