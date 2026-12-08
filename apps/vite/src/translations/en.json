@@ -1,0 +1,11 @@
+{
+  "about": "<brand>Forestask</brand> (<japanese>森林の仕事</japanese> <romanized>Shinrin no shigoto</romanized>) is a project I built for fun and to learn new technologies. It combines the usefulness of a task manager with the fun of growing a virtual forest. Cozy games like <animalCrossing>Animal Crossing</animalCrossing> and <stardewValley>Stardew Valley</stardewValley> helped inspire it.",
+  "historyAttachment": "I wondered if that same attachment could carry over to learning, helping students build a healthier relationship with their schoolwork.",
+  "historyFirstLight": "<brand>Forestask</brand> <originLink>began</originLink> at a hackathon for a coding bootcamp I attended in 2022. The idea was to help students engage with their schoolwork more positively and make it easier to stay in school.",
+  "historyTeaching": "I had just left a teaching job and was learning to code. I was also fascinated by how some people kept their <cozyLink>cozy game</cozyLink> saves for years.",
+  "language": "Language",
+  "pauseTree": "Pause tree animation",
+  "playTree": "Play tree animation",
+  "theme": "Theme",
+  "tryDemo": "Try the student demo"
+}

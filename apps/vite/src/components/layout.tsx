@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { LanguageChoice } from "./language-choice";
 import { cn } from "@/lib/utils";
 import { HTMLAttributes, ReactNode } from "react";
 import { Navbar, NavbarStart, NavbarEnd } from "@/ui/navbar";
@@ -10,19 +12,21 @@ export const BaseLayout = ({
   className?: HTMLAttributes<HTMLDivElement>["className"];
 }) => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   return (
     <div
       className={cn("w-screen h-screen overflow-y-scroll", className)}
       data-theme={theme}
     >
       <Navbar className="backdrop-blur-lg">
-        <NavbarStart>
+        <NavbarStart className="w-auto shrink-0">
           <p className="font-semibold text-neutral-content text-xl">
             Forestask
           </p>
         </NavbarStart>
-        <NavbarEnd>
-          <ThemeChanger dimension="xs" />
+        <NavbarEnd className="min-w-0 flex-1 gap-1 sm:gap-2">
+          <LanguageChoice />
+          <ThemeChanger dimension="xs" aria-label={t("theme")} placeholder={t("theme")} className="max-w-[4.75rem] sm:max-w-none" />
         </NavbarEnd>
       </Navbar>
       {children}

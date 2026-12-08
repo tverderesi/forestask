@@ -17,6 +17,10 @@ that experience, not interchangeable loading art.
   without instructions. See the [mobile study guide](docs/student-demo-mobile-study.md).
 - [x] Add assignment editing, deletion with undo, and an upcoming-deadlines
   view before expanding the reward system.
+- [x] Localize the Vite landing page and navigation in English, Brazilian
+  Portuguese and Spanish.
+- [ ] Bring the student demo into the same [localization boundary](docs/vite-localization.md),
+  including form feedback, deadlines and accessible grove controls.
 
 The student demo is not connected to school accounts or MongoDB. The legacy CRA frontend is still deployed separately. Its server now responds to
 health checks but no longer serves the old account API. The old client’s task cards and XP were
@@ -48,13 +52,14 @@ or modified. The old sign-in and profile pages remain visible in the separate
   class, and see its completion status. Add class membership and audit access
   before real student records are used.
 - [ ] Add reminders and offline viewing only after the core loop is reliable.
-- [ ] Let students arrange the trees they earn from finishing tasks. Keep the
+- [x] Let students arrange the trees they earn from finishing tasks. Keep the
   original growth animation. Start with moving trees and leaving clearings;
   make placement usable on touch and with a keyboard, and save positions across
   reloads. Moving a tree must not change task completion or earned progress.
   Keep saved positions by stable earned slot when a tree temporarily disappears.
   If its former spot is occupied, give the returning tree a free spot without
   moving any visible trees.
+  - Implemented and deployed in [#189](https://github.com/tverderesi/forestask/pull/189); student usability validation remains open.
   - Acceptance: complete the 100 and 150 XP demo assignments, move the second
     tree, and reload. Reopen and re-complete the 150 XP assignment. The second
     tree returns to its saved spot if free and the first tree stays put. Repeat
