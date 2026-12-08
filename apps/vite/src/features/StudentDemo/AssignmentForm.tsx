@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/ui/button";
+import { activityLabels, activityTypes, isActivityType } from "./assignment-activity";
 import type { TaskDetails } from "./tasks";
 
 export function AssignmentForm({
@@ -25,10 +26,13 @@ export function AssignmentForm({
       form.querySelector("input")?.focus();
       return;
     }
+    const activity = data.get("activity");
     onSave({
       title,
       subject: String(data.get("subject") ?? "").trim(),
       due: String(data.get("due") ?? ""),
+      activity: isActivityType(activity) ? activity : undefined,
+      instructions: String(data.get("instructions") ?? "").trim() || undefined,
     });
     setError(false);
     if (!existing) form.reset();
@@ -64,6 +68,23 @@ export function AssignmentForm({
           <input type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
         </label>
       </div>
+      <label className="grid gap-1">
+        {t("demoActivity")}
+        <select name="activity" className="select select-bordered w-full" defaultValue={existing?.activity ?? ""}>
+          <option value="">{t("demoActivityNone")}</option>
+          {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-1">
+        {t("demoInstructionsOptional")}
+        <textarea
+          name="instructions"
+          className="textarea textarea-bordered w-full"
+          defaultValue={existing?.instructions}
+          rows={3}
+          maxLength={2000}
+        />
+      </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit">{t(existing ? "demoSave" : "demoAdd")}</Button>
         {onCancel && <Button type="button" intent="outline" onClick={onCancel}>{t("demoCancel")}</Button>}

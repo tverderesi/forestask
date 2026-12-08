@@ -4,6 +4,8 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ForestGrove } from "@/features/Forest/ForestGrove";
 import { Button } from "@/ui/button";
 import { AssignmentForm } from "./AssignmentForm";
+import { AssignmentInstructions } from "./AssignmentInstructions";
+import { activityLabels } from "./assignment-activity";
 import { Deadlines } from "./Deadlines";
 import { assignmentReducer, readTasks, saveTasks, treeCountFor, type TaskDetails } from "./tasks";
 
@@ -151,9 +153,11 @@ export function StudentDemo() {
                     </label>
                     <p className="ml-7 break-words text-sm">
                       {task.subject && <>{task.subject} · </>}
+                      {task.activity && <>{t(activityLabels[task.activity])} · </>}
                       {task.due && <>{t("demoDue")} <time dateTime={task.due}>{formatDeadline(task.due, locale)}</time> · </>}
                       {t("demoXp", { xp: formatNumber(task.xp) })}
                     </p>
+                    {task.instructions && <AssignmentInstructions title={task.title} instructions={task.instructions} />}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"

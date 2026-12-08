@@ -1,0 +1,16 @@
+import { useTranslation } from "react-i18next";
+
+export function AssignmentInstructions({ title, instructions }: { title: string; instructions: string }) {
+  const { t } = useTranslation();
+  return (
+    <details className="mt-2">
+      <summary
+        aria-label={t("demoInstructionsFor", { title })}
+        className="min-h-11 cursor-pointer rounded px-1 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-primary"
+      >
+        {t("demoInstructions")}
+      </summary>
+      <p className="whitespace-pre-wrap break-words border-t border-base-300 px-1 pt-2 text-sm">{instructions}</p>
+    </details>
+  );
+}

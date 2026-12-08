@@ -1,13 +1,17 @@
+import { isActivityType, type ActivityType } from "./assignment-activity";
+
 export type Task = {
   id: string;
   title: string;
   subject: string;
+  activity?: ActivityType;
+  instructions?: string;
   due: string;
   completed: boolean;
   xp: number;
 };
 
-export type TaskDetails = Pick<Task, "title" | "subject" | "due">;
+export type TaskDetails = Pick<Task, "title" | "subject" | "due" | "activity" | "instructions">;
 
 export function localDay(date = new Date()): string {
   const year = date.getFullYear();
@@ -102,7 +106,15 @@ export function readTasks(): Task[] {
     const raw = localStorage.getItem(storageKey);
     if (raw) {
       const saved: unknown = JSON.parse(raw);
-      if (Array.isArray(saved) && saved.every(isTask)) return saved;
+      if (Array.isArray(saved) && saved.every(isTask)) {
+        return saved.map(({ activity, instructions, ...task }) => ({
+          ...task,
+          ...(isActivityType(activity) ? { activity } : {}),
+          ...(typeof instructions === "string" && instructions.trim()
+            ? { instructions: instructions.trim().slice(0, 2000) }
+            : {}),
+        }));
+      }
     }
   } catch {
     // The demo still works for the current visit if storage is unavailable.

@@ -70,6 +70,52 @@ describe("legacy forest migration", () => {
     expect(tasks.getAllByRole("checkbox")).toHaveLength(2);
   });
 
+  it("ports expandable instructions and activity tags without changing saved progress", async () => {
+    localStorage.setItem(storageKey, JSON.stringify([
+      { id: "legacy-local", title: "Read chapter two", subject: "English", due: "", completed: true, xp: 100 },
+    ]));
+    const user = userEvent.setup();
+    const { unmount } = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    await act(() => user.click(screen.getByRole("button", { name: "Edit Read chapter two" })));
+    const editor = within(screen.getByRole("form", { name: "Edit assignment" }));
+    await act(() => user.selectOptions(editor.getByLabelText("Activity type (optional)"), "homework"));
+    fireEvent.change(editor.getByLabelText("Instructions (optional)"), {
+      target: { value: "Read pages 13–19.\nAnswer questions 1 and 2." },
+    });
+    await act(() => user.click(editor.getByRole("button", { name: "Save changes" })));
+    expect(screen.getByText(/English.*Homework.*100 XP/)).toBeInTheDocument();
+    const summary = screen.getByLabelText("Instructions for Read chapter two");
+    expect(summary.parentElement).not.toHaveAttribute("open");
+    await act(() => user.click(summary));
+    expect(summary.parentElement).toHaveAttribute("open");
+    expect(summary.parentElement).toHaveTextContent("Read pages 13–19. Answer questions 1 and 2.");
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+
+    unmount();
+    localStorage.setItem(localeStorageKey, "pt-BR");
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    expect(screen.getByText(/English.*Lição de casa.*100 XP/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Read chapter two" })).toBeChecked();
+    const translatedSummary = screen.getByLabelText("Instruções de Read chapter two");
+    expect(translatedSummary.parentElement).not.toHaveAttribute("open");
+    await act(() => user.click(translatedSummary));
+    expect(translatedSummary.parentElement).toHaveTextContent("Read pages 13–19. Answer questions 1 and 2.");
+  });
+
+  it("ignores damaged optional card details rather than resetting completed assignments", () => {
+    localStorage.setItem(storageKey, JSON.stringify([
+      {
+        id: "local-task", title: "My finished assignment", subject: "", due: "",
+        completed: true, xp: 150, activity: "constructor", instructions: { unexpected: true },
+      },
+    ]));
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    expect(screen.getByRole("checkbox", { name: "My finished assignment" })).toBeChecked();
+    expect(screen.queryByLabelText("Instructions for My finished assignment")).not.toBeInTheDocument();
+    expect(screen.getByText("150 XP · 1 tree")).toBeInTheDocument();
+  });
+
   it("uses the original XP thresholds and recovers from invalid saved tasks", () => {
     expect([99, 100, 249, 250, 4500].map(treeCountFor)).toEqual([0, 1, 1, 2, 11]);
     localStorage.setItem(storageKey, JSON.stringify([{ id: 42 }]));
