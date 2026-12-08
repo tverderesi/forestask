@@ -59,7 +59,7 @@ export function StudentDemo() {
   }
 
   return (
-    <section id="student-demo" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <section id="student-demo" lang="en" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-4xl">
         <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">Grow your forest</h2>
         <p className="mb-6 max-w-2xl">

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { StudentDemo } from "@/features/StudentDemo";
 import { assignmentReducer, deadlinesFor, localDay, storageKey, treeCountFor } from "@/features/StudentDemo/tasks";
+import { localeStorageKey } from "@/config/translation/locale";
+import { LocalizationProvider } from "@/config/translation/localization-provider";
 import { Hero } from "@/features/LandingPage/Hero";
 
 beforeEach(() => {
@@ -13,7 +15,8 @@ beforeEach(() => {
 describe("legacy forest migration", () => {
   it("keeps the layered tree on the landing page and lets visitors pause it", async () => {
     const user = userEvent.setup();
-    const { container } = render(<Hero />);
+    localStorage.setItem(localeStorageKey, "en");
+    const { container } = render(<LocalizationProvider><Hero /></LocalizationProvider>);
     const tree = container.querySelector("svg");
     expect(tree?.querySelectorAll("path")).toHaveLength(5);
     expect(tree).toHaveAttribute("data-motion", "play");

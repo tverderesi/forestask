@@ -1,0 +1,11 @@
+{
+  "about": "<brand>Forestask</brand> (<japanese>森林の仕事</japanese> <romanized>Shinrin no shigoto</romanized>) es un proyecto que hice por diversión y para aprender tecnologías nuevas. Combina la utilidad de un gestor de tareas con la diversión de cultivar un bosque virtual. Juegos relajantes como <animalCrossing>Animal Crossing</animalCrossing> y <stardewValley>Stardew Valley</stardewValley> ayudaron a inspirarlo.",
+  "historyAttachment": "Me pregunté si ese mismo cariño podía trasladarse al aprendizaje y ayudar a los estudiantes a tener una relación más sana con sus tareas escolares.",
+  "historyFirstLight": "<brand>Forestask</brand> <originLink>nació</originLink> en un hackatón de un bootcamp de programación al que asistí en 2022. La idea era ayudar a los estudiantes a involucrarse de forma más positiva con sus tareas y facilitar que siguieran estudiando.",
+  "historyTeaching": "Acababa de dejar un trabajo como docente y estaba aprendiendo a programar. También me fascinaba que algunas personas guardaran durante años sus partidas de <cozyLink>juegos relajantes</cozyLink>.",
+  "language": "Idioma",
+  "pauseTree": "Pausar la animación del árbol",
+  "playTree": "Reproducir la animación del árbol",
+  "theme": "Tema",
+  "tryDemo": "Probar la demo para estudiantes"
+}
