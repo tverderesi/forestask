@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
-import { formatDeadline } from "@/features/StudentDemo/deadline-display";
-import { storageKey } from "@/features/StudentDemo/tasks";
+import { formatDeadline } from "@/features/student_demo/components/deadline-display";
+import { storageKey } from "@/features/student_demo/service";
 import { chooseLocale, localeStorageKey } from "@/config/translation/locale";
 import en from "@/translations/en.json";
 import es from "@/translations/es.json";
