@@ -72,6 +72,15 @@
   "language": "Idioma",
   "pauseTree": "Pausar la animación del árbol",
   "playTree": "Reproducir la animación del árbol",
+  "routeAccountBody": "Las cuentas aún no están conectadas en la nueva app. La demo solo usa este navegador y no accede a tu cuenta escolar.",
+  "routeAccountTitle": "El área de cuenta aún no está disponible",
+  "routeAdminBody": "Las herramientas de administración no están disponibles en la nueva app.",
+  "routeAdminTitle": "Herramientas de administración no disponibles",
+  "routeHome": "Volver a Forestask",
+  "routeLoadingBody": "Este enlace antiguo ya no necesita cargar. Puedes volver a Forestask.",
+  "routeLoadingTitle": "La página de carga cambió",
+  "routeMissingBody": "Esta dirección no coincide con ninguna página de la nueva app.",
+  "routeMissingTitle": "Página no encontrada",
   "theme": "Tema",
   "tryDemo": "Probar la demo para estudiantes"
 }

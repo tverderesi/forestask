@@ -72,6 +72,15 @@
   "language": "Idioma",
   "pauseTree": "Pausar a animação da árvore",
   "playTree": "Reproduzir a animação da árvore",
+  "routeAccountBody": "As contas ainda não estão conectadas no novo app. A demonstração usa só este navegador e não acessa sua conta da escola.",
+  "routeAccountTitle": "A área da conta ainda não está disponível",
+  "routeAdminBody": "As ferramentas de administração não estão disponíveis no novo app.",
+  "routeAdminTitle": "Ferramentas de administração indisponíveis",
+  "routeHome": "Voltar ao Forestask",
+  "routeLoadingBody": "Este link antigo não precisa mais carregar. Você pode voltar ao Forestask.",
+  "routeLoadingTitle": "A página de carregamento mudou",
+  "routeMissingBody": "Este endereço não corresponde a uma página do novo app.",
+  "routeMissingTitle": "Página não encontrada",
   "theme": "Tema",
   "tryDemo": "Experimentar a demo para alunos"
 }
