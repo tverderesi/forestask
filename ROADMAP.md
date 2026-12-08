@@ -4,6 +4,8 @@ Forestask helps students make progress on their work and see that progress becom
 a forest. The original growing-tree animation and woodland sprites are part of
 that experience, not interchangeable loading art.
 
+Track the complete migration in the [legacy-to-Vite parity checklist](docs/legacy-parity.md).
+
 ## Now: Make the student loop work in the new app
 
 - [x] Bring the original layered tree animation to the Vite landing page. Keep

@@ -1,0 +1,32 @@
+# Legacy-to-Vite parity
+
+This is the acceptance checklist for porting the entire old app. A checked
+roadmap milestone in the browser-only demo is not evidence that the equivalent
+signed-in route works. Keep the legacy frontend available until the
+[retirement checklist](legacy-retirement.md) is satisfied.
+
+| Legacy entry or behavior | Where it stands | Evidence required for parity |
+| --- | --- | --- |
+| `/`: landing page, forest art and original growth animation | Tree animation, pause, reduced motion and translations shipped in Vite. | Compare desktop and small-screen navigation, original layered timing, and art credits. |
+| `/app/`: onboarding entry and back navigation | No live Vite equivalent. | Open the old URL directly, navigate back, and reach the replacement sign-in and enrollment flows without losing the intended destination. |
+| `/app/login`: sign-in and sign-out | [Draft #186](https://github.com/tverderesi/forestask/pull/186) verifies synthetic sessions; no live account provider is wired. | A verified account can sign in and sign out on two devices. Expired sessions recover cleanly. Client-side role or identity changes grant no access. |
+| `/app/register`: identity details, role choice and avatar | No live Vite equivalent. | Preserve the three-step flow, back navigation, avatar selection and clear failure states. Role choice captures intent only; the server independently provisions elevated roles. |
+| `/app/home/`: student cards, tags, deadlines, filters, completion, XP and forest | Core loop shipped in the Vite demo. Legacy expandable instructions and Homework/Test labels still need parity; durable progress is synthetic in #186. | Verify create, edit, complete, reopen, filter, delete/undo, expandable instructions, activity labels and grove placement against two fixture identities. Reload and reconnect, then repeat on a second device. |
+| `/app/home/profile`: profile header, details editing and avatar | Synthetic profile in #186; no live Vite equivalent. | Verify loading, allowed edits, failed-save recovery, ownership, and safe account changes. Do not copy the old profile password field; send credential changes through the approved provider. |
+| Teacher home selected by the account role | Legacy route renders a placeholder, not a classroom system. | Verified teacher roles can reach their own home; students cannot. Publishing to a class is the separate classroom milestone. |
+| `/admin`: profiles, subjects and cards navigation | Legacy shell contains placeholders; there is no verified admin workflow to copy. | Implement a safe role-gated entry or document an approved retirement. Direct navigation as no session, student or teacher must not reveal privileged data. |
+| `/loading`, unknown routes and bookmarks | Direct-link parity has not been verified. | Verify English, Brazilian Portuguese and Spanish fallbacks, reduced-motion loading and old bookmarks on the deployed Vite host before redirecting traffic. |
+| Old task and XP records | [Draft #192](https://github.com/tverderesi/forestask/pull/192) rehearses migration with synthetic data. | Follow the [legacy data runbook](legacy-assignment-migration.md). Never treat the sample JSON as a real export or infer ownership where none is verified. |
+
+## State and invariants
+
+- Signed-in route checks move from checking session to signed out, authorized,
+  forbidden, or recovery after an error. A late response from the previous
+  session must not change the active account's UI or data.
+- Role and record ownership come from the verified server session. Onboarding
+  UI, query parameters, browser storage and old URLs cannot confer privileges.
+- Assignment completion and undo are idempotent. A successful action updates
+  progress only for its owner; layout changes never change earned XP.
+- An old link can resolve to a safe equivalent or an explicit fallback, never
+  to the retired account API. A dry run, a draft preview and a live equivalent
+  are distinct milestones.
