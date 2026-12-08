@@ -24,9 +24,11 @@ export function moveTree(preferred: readonly (number | null)[], count: number, s
   return [...visible, ...preferred.slice(visible.length)];
 }
 
-export function readGrove(): readonly (number | null)[] {
+export type GroveStore = { key: string; storage?: Pick<Storage, "getItem" | "setItem"> };
+
+export function readGrove(store?: GroveStore): readonly (number | null)[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(groveStorageKey) ?? "[]");
+    const value: unknown = JSON.parse((store?.storage ?? localStorage).getItem(store?.key ?? groveStorageKey) ?? "[]");
     if (Array.isArray(value) && value.length <= plotCount) {
       return value.map((plot: unknown) => typeof plot === "number" && Number.isInteger(plot) &&
         plot >= 0 && plot < plotCount ? plot : null);
@@ -37,9 +39,9 @@ export function readGrove(): readonly (number | null)[] {
   return [];
 }
 
-export function saveGrove(preferred: readonly (number | null)[]) {
+export function saveGrove(preferred: readonly (number | null)[], store?: GroveStore) {
   try {
-    localStorage.setItem(groveStorageKey, JSON.stringify(preferred));
+    (store?.storage ?? localStorage).setItem(store?.key ?? groveStorageKey, JSON.stringify(preferred));
     return true;
   } catch {
     return false;

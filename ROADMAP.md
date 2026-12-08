@@ -38,6 +38,8 @@ or modified. The old sign-in and profile pages remain visible in the separate
   the approved API. No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
+  A [protected sample workspace](docs/student-progress-contract.md#hosted-review-preview)
+  exercises the ported UI without using real sign-in or account data.
 - [ ] Check whether a separately hosted legacy task store contains real records. If
   it does, require an owner-approved export, map records to verified accounts,
   and validate counts, deadlines and earned XP in a dry run before importing.

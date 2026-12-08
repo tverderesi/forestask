@@ -49,6 +49,29 @@ describe("legacy forest migration", () => {
     expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
   });
 
+  it("keeps grove placement separate for two preview accounts and the public demo", async () => {
+    const user = userEvent.setup();
+    const defaults = [{ id: "same-task", title: "Sample", subject: "", due: "", xp: 100, completed: true }];
+    sessionStorage.clear();
+    const mount = (name: string) => render(
+      <LocalizationProvider><StudentDemo store={{ storage: sessionStorage, key: name, defaults }} /></LocalizationProvider>,
+    );
+    const first = mount("alex");
+    await act(() => user.click(screen.getByRole("button", { name: "Tree 1, plot 1" })));
+    await act(() => user.click(screen.getByRole("button", { name: "Empty plot 6" })));
+    expect(screen.getByRole("button", { name: "Tree 1, plot 6" })).toBeInTheDocument();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    first.unmount();
+
+    const second = mount("sam");
+    expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
+    expect(localStorage.getItem("forestask.demo-grove.v1")).toBeNull();
+    second.unmount();
+
+    mount("alex");
+    expect(screen.getByRole("button", { name: "Tree 1, plot 6" })).toBeInTheDocument();
+  });
+
   it("adds a tagged assignment and filters cards by completion", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);

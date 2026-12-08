@@ -1,0 +1,31 @@
+{
+  "profile": {
+    "avatar": {
+      "leaf": "Leaf",
+      "original": "Original",
+      "tree": "Tree"
+    },
+    "edit": "Edit profile",
+    "firstName": "First name",
+    "greeting": "Hello, {{name}}!",
+    "lastName": "Last name",
+    "picture": "Profile picture",
+    "provider": "Email and password will be managed by the sign-in provider.",
+    "save": "Save profile",
+    "status": {
+      "invalid": "Enter a valid first and last name.",
+      "saved": "Profile saved.",
+      "unavailable": "Couldn’t save your profile in this tab."
+    }
+  },
+  "workspace": {
+    "continue": "Continue as {{name}}",
+    "home": "Home",
+    "label": "Student workspace",
+    "language": "Language",
+    "preview": "Private test preview · sample accounts only",
+    "signIn": "Sign in as a sample student. Changes stay in this tab.",
+    "signOut": "Sign out",
+    "studentHome": "Student home"
+  }
+}

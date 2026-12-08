@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { layOutTrees, moveTree, plotCount, readGrove, saveGrove } from "./groveLayout";
+import { layOutTrees, moveTree, plotCount, readGrove, saveGrove, type GroveStore } from "./groveLayout";
 
 const spriteOrder = [1, 2, 3, 4, 0] as const;
 type GroveNotice =
@@ -9,10 +9,10 @@ type GroveNotice =
   | { kind: "moved"; tree: number; plot: number; saved: boolean }
   | { kind: "undone"; saved: boolean };
 
-export function ForestGrove({ count }: { count: number }) {
+export function ForestGrove({ count, store }: { count: number; store?: GroveStore }) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? "en").format;
-  const [preferred, setPreferred] = useState(readGrove);
+  const [preferred, setPreferred] = useState(() => readGrove(store));
   const [selected, setSelected] = useState<number | null>(null);
   const [notice, setNotice] = useState<GroveNotice | null>(null);
   const [lastMove, setLastMove] = useState<{ layout: typeof preferred; slot: number } | null>(null);
@@ -50,7 +50,7 @@ export function ForestGrove({ count }: { count: number }) {
     setPreferred(lastMove.layout);
     setLastMove(null);
     setSelected(null);
-    const saved = saveGrove(lastMove.layout);
+    const saved = saveGrove(lastMove.layout, store);
     setNotice({ kind: "undone", saved });
   }
 
@@ -66,7 +66,7 @@ export function ForestGrove({ count }: { count: number }) {
     setLastMove({ layout: preferred, slot: picked });
     setPreferred(next);
     setSelected(null);
-    setNotice({ kind: "moved", tree: picked + 1, plot: plot + 1, saved: saveGrove(next) });
+    setNotice({ kind: "moved", tree: picked + 1, plot: plot + 1, saved: saveGrove(next, store) });
   }
 
   function message(event: GroveNotice): string {

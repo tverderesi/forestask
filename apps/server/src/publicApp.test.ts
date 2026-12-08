@@ -34,9 +34,11 @@ test("the public server is healthy and never dispatches requests to the legacy a
   const nested = await fetch(origin + "/graphql/anything");
   assert.equal(nested.status, 410);
   await nested.text();
-  const notFound = await fetch(origin + "/not-a-route");
-  assert.equal(notFound.status, 404);
-  await notFound.text();
+  for (const path of ["/not-a-route", "/student/progress/assignments"]) {
+    const notFound = await fetch(origin + path);
+    assert.equal(notFound.status, 404);
+    await notFound.text();
+  }
   const methodNotAllowed = await fetch(origin + "/healthz", { method: "POST" });
   assert.equal(methodNotAllowed.status, 405);
   await methodNotAllowed.text();

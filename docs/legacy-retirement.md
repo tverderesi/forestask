@@ -39,3 +39,20 @@ needs an explicit decision, not a checked box implying the feature shipped.
 5. Retire the old deployment only after the checks pass. Keep source history
    and any approved backups. Deleting a service, shared domain, or stored
    data is a separate decision.
+
+## Working port checklist
+
+This table distinguishes a screen port from a live replacement. The
+protected `student-preview.html` is the place to exercise work in progress;
+it is not a live authentication endpoint or a storage migration.
+
+| Old app surface | Port status and remaining checks |
+| --- | --- |
+| Landing, original art and motion | In the live browser demo. Check motion preferences and art credits when changing it. |
+| Onboard / login / register | Sample sign-in only in the private preview. Real sign-in, returning sessions and invite-only registration still need a provider and a verified enrollment store. |
+| Student home, assignment cards, filters and deadlines | Available in the private preview with account-scoped tab storage. Covers add/edit, open/completed filters, complete/reopen, dates, delete/undo and XP/forest. Still needs to use the private HTTP API with real sessions. |
+| Edit profile | Available in the private preview for display names and profile picture. Email/password belong to the identity provider; account-scoped server storage and real-session isolation remain unshipped. |
+| Teacher home | The old route was a welcome placeholder, not a classroom implementation. Preserve clear role routing; build real classroom workflows as a separate roadmap step. |
+| Admin | The old route exposed a menu shell, not a safe management interface. Port navigation only after an independently verified admin role and permission model. |
+| Loading, not-found and bookmarks | Verify explicit safe handling in the new deployment before redirecting any legacy URLs. |
+| Actual student records | No records inspected, synced or migrated. Retain the legacy-data gates above. |
