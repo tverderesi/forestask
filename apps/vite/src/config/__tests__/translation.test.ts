@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import en from "../../translations/en.json";
-import es from "../../translations/es.json";
-import pt from "../../translations/pt-BR.json";
+import en from "../../translations/en.preview.json";
+import es from "../../translations/es.preview.json";
+import pt from "../../translations/pt-BR.preview.json";
 
 function inspect(node: Record<string, unknown>, prefix = ""): Record<string, string[]> {
   const keys = Object.keys(node);

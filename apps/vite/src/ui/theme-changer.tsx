@@ -39,7 +39,11 @@ export const ThemeProvider = ({
   >(initialState);
   const handleThemeChange = (e: ChangeEvent<HTMLSelectElement>) => {
     setTheme(e.target.value as keyof typeof themesObject);
-    localStorage.setItem("theme", e.target.value);
+    try {
+      localStorage.setItem("theme", e.target.value);
+    } catch {
+      // Changing the theme still works when preference storage is blocked.
+    }
   };
 
   return (
@@ -50,7 +54,7 @@ export const ThemeProvider = ({
 };
 
 export const ThemeChanger = (
-  props: Omit<SelectProps, "onChange" | "value">,
+  { placeholder = "Theme", ...props }: Omit<SelectProps, "onChange" | "value"> & { placeholder?: string },
 ) => {
   const { theme, handleThemeChange } = useContext(ThemeContext);
   const themes = Object.keys(themesObject);
@@ -62,7 +66,7 @@ export const ThemeChanger = (
   return (
     <Select onChange={handleThemeChange} value={theme} {...props}>
       <>
-        <option disabled>Theme</option>
+        <option disabled>{placeholder}</option>
         {themes.map((theme) => (
           <option key={theme} value={theme}>
             {theme}
@@ -74,7 +78,12 @@ export const ThemeChanger = (
 };
 
 function getInitialThemeState(): keyof typeof themesObject {
-  const theme = localStorage.getItem("theme");
+  let theme: string | null = null;
+  try {
+    theme = localStorage.getItem("theme");
+  } catch {
+    // Retain the system color scheme if the browser blocks preferences.
+  }
   const themes = Object.keys(themesObject);
   const isPreferredThemeDark = window.matchMedia(
     "(prefers-color-scheme: dark)",

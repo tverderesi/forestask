@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { TreeIllustration } from "@/features/Forest/TreeIllustration";
 import { Button } from "@/ui/button";
 
 export function Hero() {
+  const { t } = useTranslation();
   const [motion, setMotion] = useState<"play" | "still">("play");
 
   return (
@@ -13,7 +15,7 @@ export function Hero() {
       </h1>
       <div className="flex flex-wrap justify-center gap-3">
         <Button asChild>
-          <a href="#student-demo">Try the student demo</a>
+          <a href="#student-demo">{t("tryDemo")}</a>
         </Button>
         <Button
           className="forest-motion-control"
@@ -21,7 +23,7 @@ export function Hero() {
           intent="ghost"
           onClick={() => setMotion((value) => value === "play" ? "still" : "play")}
         >
-          {motion === "play" ? "Pause tree animation" : "Play tree animation"}
+          {t(motion === "play" ? "pauseTree" : "playTree")}
         </Button>
       </div>
     </section>
