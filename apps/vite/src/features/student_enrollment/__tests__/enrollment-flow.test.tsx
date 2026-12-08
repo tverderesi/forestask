@@ -48,6 +48,31 @@ describe("local fixture enrollment", () => {
     expect(Object.keys(localStorage)).toEqual([localeStorageKey]);
   });
 
+  it("uses one keyboard stop and preserves the keyboard choice after Back", async () => {
+    const user = userEvent.setup();
+    fixture();
+    const student = screen.getByRole("radio", { name: "Student" });
+    const teacher = screen.getByRole("radio", { name: "Teacher" });
+    expect(screen.getByRole("radiogroup")).toHaveAccessibleName();
+    expect(student).not.toBeChecked();
+    expect(teacher).not.toBeChecked();
+
+    await act(() => user.keyboard("{Tab}"));
+    expect(student).toHaveFocus();
+    await act(() => user.keyboard("{ArrowDown}"));
+    expect(teacher).toHaveFocus();
+    expect(teacher).toBeChecked();
+    expect(student).not.toBeChecked();
+
+    await act(() => user.keyboard("{Tab}"));
+    const next = screen.getByRole("button", { name: "Continue" });
+    expect(next).toHaveFocus();
+    await act(() => user.keyboard("{Enter}"));
+    expect(screen.getByRole("heading", { name: "Profile" })).toHaveFocus();
+    await act(() => user.click(screen.getByRole("button", { name: "Back" })));
+    expect(screen.getByRole("radio", { name: "Teacher" })).toBeChecked();
+  });
+
   it.each([
     ["es", "Continuar", "Elige cómo usarías Forestask.", "Estudiante", "Perfil", "Cancelar", "Configuración cancelada", "Volver a empezar"],
     ["pt-BR", "Continuar", "Escolha como você usaria o Forestask.", "Estudante", "Perfil", "Cancelar", "Configuração cancelada", "Recomeçar"],
