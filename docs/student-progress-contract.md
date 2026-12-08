@@ -112,3 +112,8 @@ API, a real sign-in provider or MongoDB. Vercel workspace authentication
 protects access to the deployment; the names on the page are not credentials.
 The page is excluded from production and other branch builds. Do not promote
 this deployment or remove its access protection.
+
+The hosted review preview also includes the ported student workspace and profile
+editor. Its assignment and profile changes remain scoped to one sample account
+in the current tab. The browser-to-database fixture exercises the real private
+API separately; it is not used by the hosted preview.

@@ -1,0 +1,30 @@
+{
+  "profile": {
+    "avatar": {
+      "leaf": "Hoja",
+      "original": "Original",
+      "tree": "Árbol"
+    },
+    "edit": "Editar perfil",
+    "firstName": "Nombre",
+    "greeting": "¡Hola, {{name}}!",
+    "lastName": "Apellido",
+    "picture": "Foto de perfil",
+    "provider": "El proveedor de acceso gestionará el correo y la contraseña.",
+    "save": "Guardar perfil",
+    "status": {
+      "invalid": "Comprueba el nombre y el apellido.",
+      "saved": "Perfil guardado.",
+      "unavailable": "No se pudo guardar el perfil en esta pestaña."
+    }
+  },
+  "workspace": {
+    "continue": "Continuar como {{name}}",
+    "home": "Inicio",
+    "label": "Área del estudiante",
+    "language": "Idioma",
+    "preview": "Vista previa privada · solo cuentas de ejemplo",
+    "signIn": "Entra con una cuenta de ejemplo. Los cambios quedan en esta pestaña.",
+    "signOut": "Cerrar sesión"
+  }
+}

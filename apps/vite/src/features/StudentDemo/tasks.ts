@@ -97,9 +97,12 @@ function isTask(value: unknown): value is Task {
     item.xp >= 0;
 }
 
-export function readTasks(): Task[] {
+type TaskStore = Pick<Storage, "getItem" | "setItem">;
+export type TaskStoreOptions = { storage: TaskStore; key: string; defaults: Task[] };
+
+export function readTasks(options?: TaskStoreOptions): Task[] {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = (options?.storage ?? localStorage).getItem(options?.key ?? storageKey);
     if (raw) {
       const saved: unknown = JSON.parse(raw);
       if (Array.isArray(saved) && saved.every(isTask)) return saved;
@@ -107,12 +110,12 @@ export function readTasks(): Task[] {
   } catch {
     // The demo still works for the current visit if storage is unavailable.
   }
-  return initialTasks;
+  return options?.defaults ?? initialTasks;
 }
 
-export function saveTasks(tasks: Task[]): boolean {
+export function saveTasks(tasks: Task[], options?: TaskStoreOptions): boolean {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(tasks));
+    (options?.storage ?? localStorage).setItem(options?.key ?? storageKey, JSON.stringify(tasks));
     return true;
   } catch {
     return false;

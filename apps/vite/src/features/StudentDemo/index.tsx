@@ -3,14 +3,14 @@ import { ForestGrove } from "@/features/Forest/ForestGrove";
 import { Button } from "@/ui/button";
 import { AssignmentForm } from "./AssignmentForm";
 import { Deadlines } from "./Deadlines";
-import { assignmentReducer, readTasks, saveTasks, treeCountFor, type TaskDetails } from "./tasks";
+import { assignmentReducer, readTasks, saveTasks, treeCountFor, type TaskDetails, type TaskStoreOptions } from "./tasks";
 
 const views = ["All", "Open", "Completed"] as const;
 type Filter = (typeof views)[number];
 
-export function StudentDemo() {
+export function StudentDemo({ store, workspace = false }: { store?: TaskStoreOptions; workspace?: boolean } = {}) {
   const [{ tasks, lastDeleted }, dispatch] = useReducer(assignmentReducer, undefined, () => ({
-    tasks: readTasks(),
+    tasks: readTasks(store),
     lastDeleted: null,
   }));
   const [editing, setEditing] = useState<string | null>(null);
@@ -23,8 +23,8 @@ export function StudentDemo() {
   const [storageAvailable, setStorageAvailable] = useState(true);
 
   useEffect(() => {
-    setStorageAvailable(saveTasks(tasks));
-  }, [tasks]);
+    setStorageAvailable(saveTasks(tasks, store));
+  }, [tasks, store]);
 
   const completed = tasks.filter((task) => task.completed);
   const xp = completed.reduce((total, task) => total + task.xp, 0);
@@ -59,13 +59,13 @@ export function StudentDemo() {
   }
 
   return (
-    <section id="student-demo" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <section id="student-demo" className={workspace ? "px-4 pb-12 pt-5 sm:px-8" : "min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8"} aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-4xl">
-        <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">Grow your forest</h2>
-        <p className="mb-6 max-w-2xl">
+        <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{workspace ? "Student home" : "Grow your forest"}</h2>
+        {!workspace && <p className="mb-6 max-w-2xl">
           Complete assignments to earn XP and grow the original Forestask trees.
           This demo saves tasks in this browser only; no account or school connection is needed.
-        </p>
+        </p>}
         <a href="#deadlines-title" className="link mb-6 inline-flex min-h-11 items-center">Jump to deadlines</a>
         {!storageAvailable && <p role="status" className="mb-4">Browser storage is unavailable. Tasks won’t survive a reload.</p>}
         <div className="grid items-start gap-6 md:grid-cols-2">
