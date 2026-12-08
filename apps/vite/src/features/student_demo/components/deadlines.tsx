@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { formatDeadline } from "./deadline-display";
-import { deadlinesFor, localDay, type Task } from "./tasks";
+import type { Task } from "../entities/assignment";
+import { useStudentDemo } from "../context";
 
 const groupText = {
   overdue: { label: "deadlineOverdue", empty: "deadlineNoneOverdue" },
@@ -36,10 +37,9 @@ function DeadlinesList({ group, tasks, today }: { group: keyof typeof groupText;
   );
 }
 
-export function Deadlines({ tasks }: { tasks: Task[] }) {
+export function Deadlines() {
   const { t } = useTranslation();
-  const today = localDay();
-  const { overdue, upcoming } = deadlinesFor(tasks, today);
+  const { today, deadlines: { overdue, upcoming } } = useStudentDemo();
   return (
     <section aria-labelledby="deadlines-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
       <h3 id="deadlines-title" tabIndex={-1} className="mb-2 scroll-mt-24 text-xl font-semibold">{t("deadlinesTitle")}</h3>
