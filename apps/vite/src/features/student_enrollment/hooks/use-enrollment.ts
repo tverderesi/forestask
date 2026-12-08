@@ -14,7 +14,7 @@ export function useEnrollment() {
 
   useEffect(() => {
     if (state.status === "editing" && state.error) {
-      form.current?.querySelector<HTMLInputElement>("input")?.focus();
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
   }, [state]);
 

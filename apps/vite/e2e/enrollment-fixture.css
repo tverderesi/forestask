@@ -5,3 +5,21 @@
 :root {
   font-family: system-ui, sans-serif;
 }
+
+/* Transfer the visible focus ring from the headless button to the DaisyUI indicator. */
+.enrollment-role-card:focus-visible {
+  outline: none;
+}
+
+.enrollment-role-card:focus-visible .radio {
+  outline: 2px solid var(--fallback-p, oklch(var(--p) / 1));
+  outline-offset: 2px;
+}
+
+.enrollment-role-card[aria-checked="true"] .radio {
+  background-color: var(--fallback-p, oklch(var(--p) / 1));
+  color: var(--fallback-pc, oklch(var(--pc) / 1));
+  box-shadow: inset 0 0 0 4px var(--fallback-b1, oklch(var(--b1) / 1)),
+    inset 0 0 0 4px var(--fallback-b1, oklch(var(--b1) / 1));
+  animation: radiomark var(--animation-input, 0.2s) ease-out;
+}
