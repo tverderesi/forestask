@@ -74,7 +74,7 @@ jobs:
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-identity/principal.test.ts src/student-progress-storage/mongo-assignments.test.ts src/student-progress-storage/retention-report.test.ts src/student-progress-storage/backup-rehearsal.test.ts
       - name: Rehearse the legacy migration on synthetic data
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress-migration/legacy-migration.test.ts
-      - name: Verify signed sessions and progress on disposable MongoDB
+      - name: Verify signed sessions and migration on disposable MongoDB
         shell: bash
         run: |
           work=$(mktemp -d)
@@ -94,7 +94,7 @@ jobs:
           mkdir "$work/data"
           port=37017
           "$work/${archive%.tgz}/bin/mongod" --bind_ip 127.0.0.1 --port "$port" \
-            --dbpath "$work/data" --nounixsocket > "$work/mongod.log" 2>&1 &
+            --dbpath "$work/data" --replSet forestask-migration-ci --nounixsocket > "$work/mongod.log" 2>&1 &
           mongo_pid=$!
           ready=false
           for attempt in {1..30}; do
@@ -106,5 +106,9 @@ jobs:
             sleep 1
           done
           if [[ "$ready" != true ]]; then cat "$work/mongod.log"; exit 1; fi
+          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx src/student-progress-migration/initialize-ci-fixture.ts
           FORESTASK_TEST_MONGO_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
             node --import tsx --test src/student-progress-storage/signed-mongo.integration.ts
+          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx --test src/student-progress-migration/replica-set-rehearsal.integration.ts

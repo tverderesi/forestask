@@ -129,3 +129,16 @@ authoritative enrollment and export provenance, scope reads to the approved
 batch keys, and test using an isolated replica set with the real persistence
 adapter. Test migration and rollback against a safe copy only, and obtain the
 separately reviewed exact pilot and cutover approvals.
+
+
+### Persistence rehearsal
+
+CI also starts a new loopback-only replica set with temporary storage and
+runs `replica-set-rehearsal.integration.ts`. The fixture deliberately rejects
+the final batch-manifest insert and checks that the earlier assignment and
+receipt inserts were not committed. It then checks persistence after
+reconnecting, isolated totals for two synthetic accounts, a fully rejected
+rollback after an edit, and removal of only the unchanged batch. The fixture
+uses [MongoDB session transactions](https://www.mongodb.com/docs/drivers/node/current/crud/transactions/).
+The adapter is kept inside the test; its unscoped reads are **not** a
+production import implementation.
