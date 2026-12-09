@@ -53,6 +53,8 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [ ] Deliver a narrow teacher loop first: create one assignment, publish it to one
   class, and see its completion status. Add class membership and audit access
   before real student records are used.
+  The [synthetic classroom rehearsal](apps/server/src/classroom_fixture/README.md)
+  exercises this loop with fictional memberships; no live route or datastore.
 - [ ] Add reminders and offline viewing only after the core loop is reliable.
 - [x] Let students arrange the trees they earn from finishing tasks. Keep the
   original growth animation. Start with moving trees and leaving clearings;
