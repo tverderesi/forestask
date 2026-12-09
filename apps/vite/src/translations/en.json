@@ -100,6 +100,15 @@
   "language": "Language",
   "pauseTree": "Pause tree animation",
   "playTree": "Play tree animation",
+  "routeAccountBody": "Accounts aren’t connected in the new app yet. The demo uses this browser only and doesn’t read your school account.",
+  "routeAccountTitle": "Account workspace isn’t available yet",
+  "routeAdminBody": "Admin tools aren’t available in the new app.",
+  "routeAdminTitle": "Admin tools aren’t available",
+  "routeHome": "Back to Forestask",
+  "routeLoadingBody": "This old link doesn’t need to wait. You can return to Forestask.",
+  "routeLoadingTitle": "Loading page moved",
+  "routeMissingBody": "This address doesn’t match a page in the new app.",
+  "routeMissingTitle": "Page not found",
   "theme": "Theme",
   "tryDemo": "Try the student demo"
 }
