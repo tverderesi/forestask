@@ -51,3 +51,37 @@ describe("BaseLayout", () => {
     expect(container.firstChild).toHaveClass("custom-class");
   });
 });
+
+describe("public landing navigation", () => {
+  test("opens by keyboard, closes on Escape, and focuses a real public destination", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const { screen } = await import("@testing-library/react");
+    const user = userEvent.setup();
+    localStorage.setItem("forestask.locale", "en");
+    render(
+      <LocalizationProvider>
+        <ThemeProvider>
+          <BaseLayout showLandingMenu>
+            <section id="student-demo" tabIndex={-1} aria-label="Demo workspace">Demo</section>
+          </BaseLayout>
+        </ThemeProvider>
+      </LocalizationProvider>,
+    );
+
+    const toggle = screen.getByRole("button", { name: "Menu" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const demo = screen.getByRole("link", { name: "Student demo" });
+    expect(demo).toHaveAttribute("href", "#student-demo");
+    demo.focus();
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await user.click(demo);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("region", { name: "Demo workspace" })).toHaveFocus();
+  });
+});

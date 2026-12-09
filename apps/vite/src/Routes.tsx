@@ -1,9 +1,8 @@
 import { LandingPage } from "@/features/LandingPage";
 import { LegacyEntryPage } from "@/features/legacy_entry/pages/LegacyEntryPage";
-import { resolveLegacyEntry } from "./legacy-entry-route";
+import type { LegacyEntry } from "./legacy-entry-route";
 
-const Routes = ({ pathname }: { pathname: string }) => {
-  const entry = resolveLegacyEntry(pathname);
+const Routes = ({ entry }: { entry: LegacyEntry }) => {
   return entry === "landing" ? <LandingPage /> : <LegacyEntryPage notice={entry} />;
 };
 

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { activityTypes, assignmentDetailsSchema, formLimits, type TaskDetails } from "../entities/assignment";
-import { filters, type Filter } from "../entities/assignment-view";
+import type { AssignmentQuery, Filter } from "../entities/assignment-view";
+import { useAssignmentBrowser } from "./use-assignment-browser";
 import { useAssignments } from "./use-assignments";
 
 type EditorMode = "add" | "edit";
 type Announcement = { message: "demoAdded" | "demoSaved" | "demoRestored" | "demoDeletedUndo"; title: string };
 
 export function useAssignmentEditor() {
-  const [filter, setFilter] = useState<Filter>("All");
-  const model = useAssignments(filter);
+  const model = useAssignments();
+  const browser = useAssignmentBrowser(model.tasks, model.today);
+  const { filter } = browser;
   const { dispatch, lastDeleted } = model;
   const [editing, setEditing] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
@@ -38,7 +40,8 @@ export function useAssignmentEditor() {
       type: "add",
       task: { id: crypto.randomUUID(), ...details, xp: 100, completed: false },
     });
-    setFilter("All");
+    setEditing(null);
+    browser.showNewAssignment();
     setAnnouncement({ message: "demoAdded", title: details.title });
   }
 
@@ -55,24 +58,40 @@ export function useAssignmentEditor() {
     }
   }
 
-  function selectFilter(view: Filter) {
+  function changeQuery<K extends keyof AssignmentQuery>(key: K, value: AssignmentQuery[K]) {
     setEditing(null);
-    setFilter(view);
+    browser.changeQuery(key, value);
+  }
+
+  function selectFilter(view: Filter) {
+    changeQuery("status", view);
+  }
+
+  function selectPage(next: number) {
+    setEditing(null);
+    browser.selectPage(next);
   }
 
   function completeTask(id: string, completed: boolean) {
     dispatch({ type: "complete", id, completed });
-    if (filter !== "All" && editing === id) setEditing(null);
+    if ((filter === "Open" && completed) || (filter === "Completed" && !completed)) {
+      if (editing === id) setEditing(null);
+      browser.reconcilePage(model.tasks.filter((task) => task.id !== id));
+    }
   }
 
   function deleteTask(id: string, title: string) {
     if (editing === id) setEditing(null);
     dispatch({ type: "delete", id });
+    browser.reconcilePage(model.tasks.filter((task) => task.id !== id));
     setAnnouncement({ message: "demoDeletedUndo", title });
   }
 
   function undoDelete() {
     if (!lastDeleted) return;
+    const restored = [...model.tasks];
+    restored.splice(lastDeleted.index, 0, lastDeleted.task);
+    if (browser.revealAssignment(lastDeleted.task.id, restored)) setEditing(null);
     restoreFocus.current = lastDeleted.task.id;
     dispatch({ type: "undoDelete" });
     setAnnouncement({ message: "demoRestored", title: lastDeleted.task.title });
@@ -104,6 +123,8 @@ export function useAssignmentEditor() {
       addTask(details.data);
       form.reset();
     } else if (id && id === editing) {
+      const editedTasks = model.tasks.map((task) => task.id === id ? { ...task, ...details.data } : task);
+      browser.reconcilePage(editedTasks);
       dispatch({ type: "edit", id, details: details.data });
       closeEditor(id);
       setAnnouncement({ message: "demoSaved", title: details.data.title });
@@ -112,10 +133,12 @@ export function useAssignmentEditor() {
   }
 
   return {
-    assignmentsTitle, undoButton, editButtons, filter, filters, editing, announcement,
+    assignmentsTitle, undoButton, editButtons, filter, filters: browser.filters, editing, announcement,
     formErrors, formLimits, activityTypes, selectFilter, closeEditor, toggleEditor,
     completeTask, deleteTask, undoDelete, dismissUndo, submitForm, setFormError,
-    lastDeleted, shown: model.shown, storageAvailable: model.storageAvailable,
+    lastDeleted, shown: browser.shown, storageAvailable: model.storageAvailable,
+    query: browser.query, subjects: browser.subjects, changeQuery,
+    page: browser.page, pageCount: browser.pageCount, selectPage,
     xp: model.xp, trees: model.trees, today: model.today, deadlines: model.deadlines,
   };
 }

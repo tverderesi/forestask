@@ -2,7 +2,7 @@ import { Trans } from "react-i18next";
 
 export const About = () => {
   return (
-    <section className="slide-section justify-start w-full px-16 snap-center">
+    <section id="about" tabIndex={-1} className="slide-section justify-start w-full px-16 snap-center">
       <p className="prose text-lg text-justify">
         <Trans
           i18nKey="about"

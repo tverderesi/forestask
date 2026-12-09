@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useState } from "react";
 import { assignmentReducer } from "../entities/assignment-state";
-import { completedXp, deadlinesFor, localDay, treeCountFor, visibleAssignments, type Filter } from "../entities/assignment-view";
+import { completedXp, deadlinesFor, localDay, treeCountFor } from "../entities/assignment-view";
 import { readAssignments, saveAssignments } from "../service";
 
-export function useAssignments(filter: Filter) {
+export function useAssignments() {
   const [{ tasks, lastDeleted }, dispatch] = useReducer(assignmentReducer, undefined, () => ({
     tasks: readAssignments(),
     lastDeleted: null,
@@ -23,7 +23,6 @@ export function useAssignments(filter: Filter) {
     storageAvailable,
     xp,
     trees: treeCountFor(xp),
-    shown: visibleAssignments(tasks, filter),
     today,
     deadlines: deadlinesFor(tasks, today),
   };

@@ -3,7 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 export const History = () => {
   const { t } = useTranslation();
   return (
-    <section className="slide-section justify-start w-full px-16 snap-center">
+    <section id="history" tabIndex={-1} className="slide-section justify-start w-full px-16 snap-center">
       <p className="prose text-lg text-justify">
         <Trans
           i18nKey="historyFirstLight"

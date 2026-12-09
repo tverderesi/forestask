@@ -28,7 +28,7 @@ describe("legacy bookmarks in the new frontend", () => {
 
   it("shows a localized, safe demo link without exposing an account form", () => {
     localStorage.setItem("forestask.locale", "pt-BR");
-    render(<LocalizationProvider><Routes pathname="/app/home/profile" /></LocalizationProvider>);
+    render(<LocalizationProvider><Routes entry={resolveLegacyEntry("/app/home/profile")} /></LocalizationProvider>);
     expect(screen.getByRole("heading", { name: "A área da conta ainda não está disponível" })).toBeInTheDocument();
     const demoLinks = screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/#student-demo");
     expect(demoLinks).toHaveLength(1);
@@ -36,10 +36,10 @@ describe("legacy bookmarks in the new frontend", () => {
   });
 
   it("does not render an admin panel or an indefinite spinner", () => {
-    const { rerender } = render(<LocalizationProvider><Routes pathname="/admin" /></LocalizationProvider>);
+    const { rerender } = render(<LocalizationProvider><Routes entry={resolveLegacyEntry("/admin")} /></LocalizationProvider>);
     expect(screen.getByRole("heading", { name: "Admin tools aren’t available" })).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    rerender(<LocalizationProvider><Routes pathname="/loading" /></LocalizationProvider>);
+    rerender(<LocalizationProvider><Routes entry={resolveLegacyEntry("/loading")} /></LocalizationProvider>);
     expect(screen.getByRole("heading", { name: "Loading page moved" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Forestask" })).toHaveAttribute("href", "/");
   });

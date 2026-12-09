@@ -4,6 +4,7 @@ import { Button } from "@/ui/button";
 import type { Filter } from "../entities/assignment-view";
 import { useStudentDemo } from "../context";
 import { activityLabels } from "./activity-labels";
+import { AssignmentBrowserControls, AssignmentPagination } from "./assignment-browser";
 import { AssignmentForm } from "./assignment-form";
 import { AssignmentInstructions } from "./assignment-instructions";
 import { formatDeadline } from "./deadline-display";
@@ -21,12 +22,12 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   const formatNumber = new Intl.NumberFormat(locale).format;
   const {
     announcement, assignmentsTitle, completeTask, deleteTask, dismissUndo, editButtons,
-    editing, filter, filters, lastDeleted, selectFilter, shown, storageAvailable,
+    editing, filter, filters, lastDeleted, query, selectFilter, shown, storageAvailable,
     toggleEditor, trees, undoButton, undoDelete, xp,
   } = useStudentDemo();
 
   return (
-    <section id="student-demo" className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <section id="student-demo" tabIndex={-1} className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-4xl">
         <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{t("demoTitle")}</h2>
         <p className="mb-6 max-w-2xl">
@@ -79,8 +80,9 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
                 >{t(filterText[view].label)}</Button>
               ))}
             </div>
+            <AssignmentBrowserControls />
             {shown.length === 0 ? (
-              <p className="my-4">{t(filterText[filter].empty)}</p>
+              <p className="my-4">{t(query.subject || query.activity || query.deadline !== "any" ? "demoEmptyFiltered" : filterText[filter].empty)}</p>
             ) : (
               <ul className="mb-5 space-y-2">
                 {shown.map((task) => (
@@ -133,6 +135,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
                 ))}
               </ul>
             )}
+            <AssignmentPagination />
             <AssignmentForm />
           </section>
           <div className="md:col-span-2"><Deadlines /></div>
