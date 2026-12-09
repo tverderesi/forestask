@@ -314,11 +314,11 @@ describe("student assignment browsing", () => {
     await user.selectOptions(tasks.getByLabelText("Subject filter"), "Math");
     await user.selectOptions(tasks.getByLabelText("Activity type", { exact: true }), "test");
     await user.selectOptions(tasks.getByLabelText("Deadline filter"), "upcoming");
-    await user.click(tasks.getByRole("button", { name: "Open", exact: true }));
+    await user.click(tasks.getByRole("button", { name: "Open" }));
     expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 6", "Task 8"]);
     expect(tasks.queryByRole("navigation", { name: "Assignment pages" })).not.toBeInTheDocument();
 
-    await user.click(tasks.getByRole("button", { name: "Completed", exact: true }));
+    await user.click(tasks.getByRole("button", { name: "Completed" }));
     expect(tasks.getByText("No assignments match these filters.")).toBeInTheDocument();
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
