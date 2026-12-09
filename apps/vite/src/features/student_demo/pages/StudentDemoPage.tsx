@@ -1,4 +1,4 @@
-import { ForestGrove } from "@/features/Forest/ForestGrove";
+import { ForestGrove } from "@/features/grove";
 import { StudentDemoWorkspace } from "../components/student-demo-workspace";
 import { StudentDemoProvider } from "../store";
 
