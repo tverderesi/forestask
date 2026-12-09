@@ -74,6 +74,8 @@ jobs:
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student_identity/__tests__/principal.test.ts src/student_progress_read/__tests__/private-read.test.ts
       - name: Test owner-scoped versioned writes on disposable objects
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student_progress_write_fixture/__tests__/mongo-store.test.ts
+      - name: Verify dry-run retention and synthetic backup replay
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student_progress_retention/__tests__/retention-report.test.ts src/student_progress_retention/__tests__/backup-rehearsal.test.ts
       - name: Rehearse the legacy migration on synthetic data
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress-migration/legacy-migration.test.ts
       - name: Verify migration on disposable MongoDB

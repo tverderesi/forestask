@@ -30,3 +30,15 @@ signed-in route works. Keep the legacy frontend available until the
 - An old link can resolve to a safe equivalent or an explicit fallback, never
   to the retired account API. A dry run, a draft preview and a live equivalent
   are distinct milestones.
+
+## Gate for a real pilot
+
+The loopback fixtures and disposable replica-set tests establish safe
+behavior for fictional data. They do not make any legacy account route
+functional in the public Vite app. A real pilot still needs a dedicated
+provider and datastore, review of account ownership and retention, and a
+named set of separately approved pilot actions. Start with synthetic
+accounts. Do not reconnect the retired API, inspect a legacy export, use
+existing school membership, or cut over live traffic until each scope is
+reviewed. The [retention rehearsal](../apps/server/src/student_progress_retention/README.md)
+reports counts only and does not enable a purge or real recovery procedure.
