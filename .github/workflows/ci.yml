@@ -70,3 +70,41 @@ jobs:
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/publicApp.test.ts
       - name: Test private student progress without credentials
         run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress/assignments.test.ts
+      - name: Rehearse the legacy migration on synthetic data
+        run: corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src/student-progress-migration/legacy-migration.test.ts
+      - name: Verify migration on disposable MongoDB
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          cleanup() {
+            if [[ -n "${mongo_pid:-}" ]]; then
+              kill "$mongo_pid" 2>/dev/null || true
+              wait "$mongo_pid" 2>/dev/null || true
+            fi
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+          archive=mongodb-linux-x86_64-ubuntu2404-8.0.17.tgz
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 \
+            "https://fastdl.mongodb.org/linux/$archive" -o "$work/$archive"
+          (cd "$work"; echo "fe7bccea2ac1eed16867e9ae5a60481455ee30796f285fe67d0d02a6c2abbdda  $archive" | sha256sum --check)
+          tar -xzf "$work/$archive" -C "$work" "${archive%.tgz}/bin/mongod"
+          mkdir "$work/data"
+          port=37017
+          "$work/${archive%.tgz}/bin/mongod" --bind_ip 127.0.0.1 --port "$port" \
+            --dbpath "$work/data" --replSet forestask-migration-ci --nounixsocket > "$work/mongod.log" 2>&1 &
+          mongo_pid=$!
+          ready=false
+          for attempt in {1..30}; do
+            if ! kill -0 "$mongo_pid" 2>/dev/null; then break; fi
+            if grep -q '"msg":"Waiting for connections"' "$work/mongod.log"; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then cat "$work/mongod.log"; exit 1; fi
+          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx src/student-progress-migration/initialize-ci-fixture.ts
+          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx --test src/student-progress-migration/replica-set-rehearsal.integration.ts
