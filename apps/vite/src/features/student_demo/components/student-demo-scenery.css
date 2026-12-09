@@ -44,6 +44,11 @@
   background: var(--fallback-b1, oklch(var(--b1)));
 }
 
+.student-meadow .btn-outline:not(:disabled):not(:hover) {
+  color: var(--fallback-bc, oklch(var(--bc)));
+  border-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
 .student-assignment-card {
   --card-edge: var(--fallback-p, oklch(var(--p)));
   background: var(--fallback-b1, oklch(var(--b1)));
@@ -70,7 +75,7 @@
     animation: none;
   }
 
-  .student-assignment-check:checked {
+  .student-meadow .student-assignment-check:checked {
     animation: meadow-check 320ms cubic-bezier(.2,.72,.23,1);
   }
 
@@ -83,6 +88,13 @@
   .student-assignment-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 7px 15px rgb(17 38 57 / 16%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-meadow .student-assignment-check:checked {
+    animation: none;
+    transition: none;
   }
 }
 

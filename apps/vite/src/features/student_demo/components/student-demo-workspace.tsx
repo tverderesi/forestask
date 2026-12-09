@@ -31,9 +31,9 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   } = useStudentDemo();
 
   return (
-    <main id="student-demo" tabIndex={-1} className="student-meadow min-h-screen px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <main id="student-demo" tabIndex={-1} className="student-meadow min-h-screen px-4 pb-12 pt-20 sm:px-8 sm:pt-24" aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-5xl">
-        <header className="student-meadow-intro mb-8 max-w-xl rounded-3xl p-5 sm:mb-12 sm:p-7">
+        <header className="student-meadow-intro mb-5 max-w-xl rounded-3xl p-4 sm:mb-12 sm:p-7">
           <a href="/" className="link mb-2 inline-flex min-h-11 items-center">{t("routeHome")}</a>
           <h1 id="student-demo-title" className="mb-3 text-4xl font-bold tracking-tight sm:text-5xl">{t("demoTitle")}</h1>
           <p className="max-w-prose">{t("demoIntro")}</p>
