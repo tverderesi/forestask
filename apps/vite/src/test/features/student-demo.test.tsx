@@ -276,6 +276,29 @@ describe("arranging earned trees", () => {
     expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
   });
 
+  it("swaps occupied plots by keyboard and restores both trees on undo and reload", async () => {
+    const user = userEvent.setup();
+    const first = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    await user.click(screen.getByRole("checkbox", { name: "Read the next chapter" }));
+    await user.click(screen.getByRole("checkbox", { name: "Try five practice problems" }));
+    screen.getByRole("button", { name: "Tree 1, plot 1" }).focus();
+    await user.keyboard("{Enter}{Tab}{Enter}");
+    expect(screen.getByRole("button", { name: "Tree 1, plot 2" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Tree 2, plot 1" })).toBeInTheDocument();
+    expect(screen.getByText("Swapped trees 1 and 2.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo tree move" }));
+    const restored = screen.getByRole("button", { name: "Tree 1, plot 1" });
+    expect(restored).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Tree 2, plot 2" })).toBeInTheDocument();
+    await user.keyboard("{Enter}{Tab}{Enter}");
+    first.unmount();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    expect(screen.getByRole("button", { name: "Tree 1, plot 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tree 2, plot 1" })).toBeInTheDocument();
+    expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo tree move" })).not.toBeInTheDocument();
+  });
+
   it("restores a tree to a free plot if its former plot is taken, without moving visible trees", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
