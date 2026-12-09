@@ -7,7 +7,7 @@ Forestask (Florestarefa) is a student-friendly Progressive Web Application (PWA)
 `apps/vite` contains the new app and its local student demo. The legacy
 Create React App client remains in `apps/client`.
 
-- [Forestask Vite](https://forestask-vite.vercel.app/) is the new app’s deployment.
+- [Try the student demo](https://forestask-vite.vercel.app/demo) or start at the [Forestask homepage](https://forestask-vite.vercel.app/).
 - [Florestarefa](https://florestarefa.vercel.app/) is the separate legacy
   deployment. Sign-in and profile routes are in that app, not the Vite demo.
 
@@ -21,8 +21,8 @@ corepack pnpm@8.15.9 install --frozen-lockfile
 corepack pnpm@8.15.9 --filter vite dev
 ```
 
-Open the Vite URL and choose **Try the student demo**. The sample assignments
-and any tasks you add are saved in that browser only. See the
+Open `/demo` on the local Vite URL. The sample assignments, tasks you add,
+and grove layout are saved in that browser only. See the
 [product roadmap](ROADMAP.md) for what is available now and what comes next.
 The public legacy backend serves health checks only. Its account API is unavailable
 until a verified session and authorization boundary are in place. The Vite demo
@@ -30,6 +30,13 @@ does not use that backend.
 
 The older feature list and pipeline below describe the legacy project vision,
 not the features currently shipped in the Vite app.
+
+## Original project
+
+Forestask grew out of Florestarefa, the [team’s original StartSe 2022 hackathon submission](https://github.com/alexandrecazes/florestarefa). The original repository preserves the team credits and demo.
+
+<details>
+<summary>Legacy project vision and implementation checklist</summary>
 
 ## Features for Students
 
@@ -129,6 +136,8 @@ I plan to add features such as:
 - Parental access to view student progress and performance.
 - Assignment submission with file upload.
 - Gradebook and report card generation.
+
+</details>
 
 ## Contributing
 
