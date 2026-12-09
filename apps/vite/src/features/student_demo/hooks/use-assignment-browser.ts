@@ -25,9 +25,15 @@ export function useAssignmentBrowser(tasks: readonly Task[], today: string) {
       const next = selectAssignments(nextTasks, query, today, locale).matches;
       selectPage(paginateAssignments(next, page).page);
     },
-    revealAssignment(id: string, nextTasks: readonly Task[]) {
-      const next = selectAssignments(nextTasks, query, today, locale).matches;
-      const index = next.findIndex((task) => task.id === id);
+    revealAssignment(id: string, nextTasks: readonly Task[], clearFiltersIfHidden = false) {
+      let next = selectAssignments(nextTasks, query, today, locale).matches;
+      let index = next.findIndex((task) => task.id === id);
+      if (index < 0 && clearFiltersIfHidden) {
+        const resetQuery = { ...defaultAssignmentQuery, sort: query.sort };
+        next = selectAssignments(nextTasks, resetQuery, today, locale).matches;
+        index = next.findIndex((task) => task.id === id);
+        if (index >= 0) setQuery(resetQuery);
+      }
       if (index >= 0) selectPage(Math.floor(index / assignmentsPerPage) + 1);
       return index >= 0;
     },

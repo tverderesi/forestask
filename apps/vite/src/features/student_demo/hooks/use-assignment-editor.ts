@@ -12,6 +12,8 @@ export function useAssignmentEditor() {
   const browser = useAssignmentBrowser(model.tasks, model.today);
   const { filter } = browser;
   const { dispatch, lastDeleted } = model;
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const assignmentChecks = useRef(new Map<string, HTMLInputElement>());
   const [reward, setReward] = useState<{ trees: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
@@ -31,6 +33,23 @@ export function useAssignmentEditor() {
   useEffect(() => {
     if (lastDeleted) undoButton.current?.focus();
   }, [lastDeleted]);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const element = assignmentChecks.current.get(focusRequest.id) ?? assignmentsTitle.current;
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView?.({ block: "center" });
+    setFocusRequest(null);
+  }, [focusRequest]);
+
+  const nextAssignment = model.deadlines.overdue[0] ?? model.deadlines.upcoming[0]
+    ?? model.tasks.find((task) => !task.completed);
+
+  function showNextAssignment() {
+    if (!nextAssignment || !browser.revealAssignment(nextAssignment.id, model.tasks, true)) return;
+    setEditing(null);
+    setFocusRequest({ id: nextAssignment.id });
+  }
 
   function setFormError(mode: EditorMode, error: boolean) {
     setFormErrors((previous) => previous[mode] === error ? previous : { ...previous, [mode]: error });
@@ -146,7 +165,7 @@ export function useAssignmentEditor() {
     lastDeleted, shown: browser.shown, storageAvailable: model.storageAvailable,
     query: browser.query, subjects: browser.subjects, changeQuery,
     page: browser.page, pageCount: browser.pageCount, selectPage,
-    reward, groveProgress: groveProgressFor(model.xp),
+    assignmentChecks, nextAssignment, showNextAssignment, reward, groveProgress: groveProgressFor(model.xp),
     xp: model.xp, trees: model.trees, today: model.today, deadlines: model.deadlines,
   };
 }
