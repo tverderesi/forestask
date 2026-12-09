@@ -116,3 +116,9 @@ jobs:
             node --import tsx --test src/student-progress-migration/replica-set-rehearsal.integration.ts
           MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
             node --import tsx --test src/student_progress_write_fixture/__tests__/signed-reconnect.integration.ts
+          mkdir "$work/oidc"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$work/oidc/key.pem" -out "$work/oidc/cert.pem" 2>/dev/null
+          FORESTASK_OIDC_TLS_FIXTURE="$work/oidc" NODE_EXTRA_CA_CERTS="$work/oidc/cert.pem" \
+            MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx --test src/student_oidc_fixture/__tests__/oidc.integration.ts

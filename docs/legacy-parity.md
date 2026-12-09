@@ -37,7 +37,9 @@ The loopback fixtures and disposable replica-set tests establish safe
 behavior for fictional data. They do not make any legacy account route
 functional in the public Vite app. A real pilot still needs a dedicated
 provider and datastore, review of account ownership and retention, and a
-named set of separately approved pilot actions. Start with synthetic
+named set of separately approved pilot actions. The [HTTPS loopback OIDC rehearsal](../apps/server/src/student_oidc_fixture/README.md)
+uses an isolated fixture issuer and fake accounts. It does not verify Keycloak
+or authorize use of a hosted identity provider. Start any further pilot with synthetic
 accounts. Do not reconnect the retired API, inspect a legacy export, use
 existing school membership, or cut over live traffic until each scope is
 reviewed. The [retention rehearsal](../apps/server/src/student_progress_retention/README.md)
