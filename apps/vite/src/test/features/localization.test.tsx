@@ -15,6 +15,7 @@ const entry = () => render(<ThemeProvider><App /></ThemeProvider>);
 
 describe("Vite localization", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/");
     window.localStorage.clear();
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
   });
@@ -55,7 +56,7 @@ describe("Vite localization", () => {
     expect(screen.getByRole("link", { name: "nasceu" })).toHaveAttribute("href", "https://allecosta.github.io/florestarefa/");
     expect(screen.getByRole("combobox", { name: "Tema" })).toBeVisible();
     expect(document.documentElement).toHaveAttribute("lang", "pt-BR");
-    expect(screen.getByRole("region", { name: "Cultive sua floresta" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Cultive sua floresta" })).not.toBeInTheDocument();
     expect(container.querySelector(".forest-tree-illustration")).toBe(tree);
     expect(tree).toHaveAttribute("data-motion", "still");
 
@@ -77,11 +78,12 @@ describe("Vite localization", () => {
   });
 
   it("preserves task records and grove state during a complete bilingual journey", async () => {
+    window.history.replaceState(null, "", "/demo");
     localStorage.setItem(localeStorageKey, "pt-BR");
     localStorage.setItem(storageKey, "[]");
     const user = userEvent.setup();
     const { unmount } = entry();
-    const tasks = within(screen.getByRole("region", { name: "Tarefas" }));
+    const tasks = within(await screen.findByRole("region", { name: "Tarefas" }));
     const title = "Résumé de la leçon <A>";
     const subject = "English";
     await user.type(tasks.getByLabelText("Nome da tarefa"), title);
@@ -113,7 +115,7 @@ describe("Vite localization", () => {
 
     unmount();
     entry();
-    expect(screen.getByRole("checkbox", { name: title })).toBeChecked();
+    expect(await screen.findByRole("checkbox", { name: title })).toBeChecked();
     expect(screen.getByRole("button", { name: "Árbol 1, parcela 5" })).toBeVisible();
   });
 
