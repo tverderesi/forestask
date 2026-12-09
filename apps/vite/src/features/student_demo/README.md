@@ -26,6 +26,8 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Editing | Submit valid details for the active card | Closed | Reducer updates only card details. The editor hook announces the update and restores focus. |
 | Editing | Cancel, change page/filter/sort, or delete | Closed | No unsaved details are stored. Cancel restores edit-button focus; deletion focuses Undo. |
 | Loaded | Add, edit, complete, reopen, delete or undo an assignment | Loaded | The reducer updates memory; the assignment hook attempts one storage write per committed task-list change. |
+| Loaded | Complete an open card and cross one or more XP thresholds | Reward shown | The editor announces newly earned trees; the grove meter targets the next threshold. Visiting the grove is optional and focuses its heading. |
+| Reward shown | Reopen, delete, undo deletion, or complete another card without reaching a threshold | Loaded | Clear the temporary reward. Derive the grove and meter from the current full task list. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
 | Browsing | Add, delete, edit or undo changes the results | Valid page | Add reveals the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
@@ -34,7 +36,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
   editing details. Deleting and undoing restores the card only once.
 - A malformed optional field must not reset older cards or drop XP. A malformed
   core list cannot reach the view.
-- Activity labels translate; user-authored instructions do not. Instructions
+- The grove reward notice is never saved or replayed on reload; the meter is derived from saved tasks and disappears after the last threshold. No separate award is written and no bonus XP is added.\n- Activity labels translate; user-authored instructions do not. Instructions
   are rendered as text, collapsed by default, and independently keyboard operable.
 - An edited card is identified by ID, not list index. A submit for a stale
   editor cannot save to a different card.
