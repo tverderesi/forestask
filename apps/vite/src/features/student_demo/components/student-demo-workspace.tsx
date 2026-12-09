@@ -30,9 +30,10 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   } = useStudentDemo();
 
   return (
-    <section id="student-demo" tabIndex={-1} className="min-h-screen snap-start px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+    <main id="student-demo" tabIndex={-1} className="min-h-screen px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
       <div className="mx-auto max-w-4xl">
-        <h2 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{t("demoTitle")}</h2>
+        <a href="/" className="link mb-2 inline-flex min-h-11 items-center">{t("routeHome")}</a>
+        <h1 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{t("demoTitle")}</h1>
         <p className="mb-6 max-w-2xl">
           {t("demoIntro")}
         </p>
@@ -40,7 +41,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
         {!storageAvailable && <p role="status" className="mb-4">{t("demoStorageUnavailable")}</p>}
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-labelledby="tasks-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 scroll-mt-24 text-xl font-semibold">{t("demoAssignments")}</h3>
+            <h2 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 scroll-mt-24 text-xl font-semibold">{t("demoAssignments")}</h2>
             <p role="status" className="sr-only">{announcement && t(announcement.message, { title: announcement.title })}</p>
             {lastDeleted && (
               <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3">
@@ -155,6 +156,6 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
           <div className="md:col-span-2"><Deadlines /></div>
         </div>
       </div>
-    </section>
+    </main>
   );
 }

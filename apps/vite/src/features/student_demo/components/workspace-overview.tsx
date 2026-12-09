@@ -10,7 +10,7 @@ export function WorkspaceOverview() {
     <>
       <section aria-labelledby="demo-next-assignment" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 sm:p-5">
         <div className="min-w-0">
-          <h3 id="demo-next-assignment" className="mb-1 text-sm font-semibold text-primary">{t("demoNextHeading")}</h3>
+          <h2 id="demo-next-assignment" className="mb-1 text-sm font-semibold text-primary">{t("demoNextHeading")}</h2>
           <p className="break-words text-xl font-semibold">{nextAssignment?.title ?? t("demoNextCaughtUp")}</p>
           {nextAssignment?.due && <p className="mt-1 text-sm">
             {t("demoDue")} <time dateTime={nextAssignment.due}>{formatDeadline(nextAssignment.due, i18n.resolvedLanguage ?? "en")}</time>

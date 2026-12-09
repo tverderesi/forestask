@@ -62,7 +62,7 @@ describe("public landing navigation", () => {
       <LocalizationProvider>
         <ThemeProvider>
           <BaseLayout showLandingMenu>
-            <section id="student-demo" tabIndex={-1} aria-label="Demo workspace">Demo</section>
+            <section id="about" tabIndex={-1} aria-label="About section">About</section>
           </BaseLayout>
         </ThemeProvider>
       </LocalizationProvider>,
@@ -74,14 +74,14 @@ describe("public landing navigation", () => {
     await user.keyboard("{Enter}");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const demo = screen.getByRole("link", { name: "Student demo" });
-    expect(demo).toHaveAttribute("href", "#student-demo");
+    expect(demo).toHaveAttribute("href", "/demo");
     demo.focus();
     await user.keyboard("{Escape}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();
     await user.keyboard("{Enter}");
-    await user.click(demo);
+    await user.click(screen.getByRole("link", { name: "About the project" }));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("region", { name: "Demo workspace" })).toHaveFocus();
+    expect(screen.getByRole("region", { name: "About section" })).toHaveFocus();
   });
 });

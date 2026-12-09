@@ -1,6 +1,8 @@
 # Student demo
 
-The public home page opens the workspace at `/#student-demo`. This feature owns
+The public home page links to the standalone workspace at `/demo`. Former
+`/#student-demo` bookmarks replace their location with `/demo` before the landing
+shell mounts. Going between pages does not change the browser origin. This feature owns
 browser-only data under the existing
 forestask.student-demo.v1 key. It has no account session, network cache, or
 relationship to the legacy task store.

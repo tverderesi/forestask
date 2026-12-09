@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import Routes from "@/Routes";
 import { LocalizationProvider } from "@/config/translation/localization-provider";
-import { resolveLegacyEntry } from "@/legacy-entry-route";
+import { legacyDemoDestination, resolveLegacyEntry } from "@/legacy-entry-route";
 
 afterEach(() => {
   cleanup();
@@ -13,6 +13,9 @@ afterEach(() => {
 describe("legacy bookmarks in the new frontend", () => {
   it.each([
     ["/", "landing"],
+    ["/demo", "demo"],
+    ["/demo/", "demo"],
+    ["/demo/unknown", "not-found"],
     ["/app/", "account"],
     ["/app/login", "account"],
     ["/App/register/", "account"],
@@ -30,7 +33,7 @@ describe("legacy bookmarks in the new frontend", () => {
     localStorage.setItem("forestask.locale", "pt-BR");
     render(<LocalizationProvider><Routes entry={resolveLegacyEntry("/app/home/profile")} /></LocalizationProvider>);
     expect(screen.getByRole("heading", { name: "A área da conta ainda não está disponível" })).toBeInTheDocument();
-    const demoLinks = screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/#student-demo");
+    const demoLinks = screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/demo");
     expect(demoLinks).toHaveLength(1);
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
@@ -42,5 +45,30 @@ describe("legacy bookmarks in the new frontend", () => {
     rerender(<LocalizationProvider><Routes entry={resolveLegacyEntry("/loading")} /></LocalizationProvider>);
     expect(screen.getByRole("heading", { name: "Loading page moved" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Forestask" })).toHaveAttribute("href", "/");
+  });
+});
+
+describe("public demo navigation", () => {
+  it("replaces only the exact root demo bookmark and keeps the query", () => {
+    expect(legacyDemoDestination({ pathname: "/", search: "?from=bookmark", hash: "#student-demo" }))
+      .toBe("/demo?from=bookmark");
+    expect(legacyDemoDestination({ pathname: "/", search: "", hash: "#history" })).toBeNull();
+    expect(legacyDemoDestination({ pathname: "/app", search: "", hash: "#student-demo" })).toBeNull();
+    expect(legacyDemoDestination({ pathname: "/demo", search: "", hash: "#student-demo" })).toBeNull();
+  });
+
+  it("keeps the task workspace off the landing route", () => {
+    render(<LocalizationProvider><Routes entry="landing" /></LocalizationProvider>);
+    expect(screen.getByRole("link", { name: "Try the student demo" })).toHaveAttribute("href", "/demo");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(localStorage.getItem("forestask.student-demo.v1")).toBeNull();
+  });
+
+  it("loads the demo as its own page with a home link", async () => {
+    render(<LocalizationProvider><Routes entry="demo" /></LocalizationProvider>);
+    expect(await screen.findByRole("heading", { level: 1, name: "Grow your forest" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Read the next chapter" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Forestask" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Try the student demo" })).not.toBeInTheDocument();
   });
 });

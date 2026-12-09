@@ -12,9 +12,9 @@ export function GroveProgress({ Grove, headingRef }: {
 
   return (
     <>
-      <h3 id="grove-title" ref={headingRef} tabIndex={-1} className="mb-2 scroll-mt-24 text-xl font-semibold">
+      <h2 id="grove-title" ref={headingRef} tabIndex={-1} className="mb-2 scroll-mt-24 text-xl font-semibold">
         {t("demoForest")}
-      </h3>
+      </h2>
       <p className="mb-2 font-medium">{t("demoProgress", { count: trees, trees: format(trees), xp: format(xp) })}</p>
       {groveProgress ? (
         <div className="mb-4">

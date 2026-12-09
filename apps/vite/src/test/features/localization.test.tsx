@@ -51,7 +51,7 @@ describe("Vite localization", () => {
     await user.click(screen.getByRole("button", { name: "Pause tree animation" }));
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "pt-BR");
-    expect(screen.getByRole("link", { name: "Experimentar a demo para alunos" })).toHaveAttribute("href", "#student-demo");
+    expect(screen.getByRole("link", { name: "Experimentar a demo para alunos" })).toHaveAttribute("href", "/demo");
     expect(screen.getByRole("link", { name: "nasceu" })).toHaveAttribute("href", "https://allecosta.github.io/florestarefa/");
     expect(screen.getByRole("combobox", { name: "Tema" })).toBeVisible();
     expect(document.documentElement).toHaveAttribute("lang", "pt-BR");
