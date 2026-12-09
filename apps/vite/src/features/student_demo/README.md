@@ -1,8 +1,21 @@
-# Student demo transitions and invariants
+# Student demo
 
-This feature owns browser-only data under the existing
+The public home page opens the workspace at `/#student-demo`. This feature owns
+browser-only data under the existing
 forestask.student-demo.v1 key. It has no account session, network cache, or
 relationship to the legacy task store.
+
+## Read and write paths
+
+The [service](service.ts) validates browser storage and owns its key. The
+[assignment hook](hooks/use-assignments.ts) owns reads/writes; the
+[browser hook](hooks/use-assignment-browser.ts) selects the visible slice,
+and the [editor hook](hooks/use-assignment-editor.ts) coordinates actions and
+focus. [Pure selectors](entities/assignment-view.ts) compose status, subject,
+activity and deadline filters, then sort and paginate without mutating the
+saved list. The deadlines summary, XP and grove use the whole assignment list.
+
+## States and invariants
 
 | Current state | Event and guard | Next state | Effect and owner |
 | --- | --- | --- | --- |
@@ -11,8 +24,10 @@ relationship to the legacy task store.
 | Closed | Edit a currently visible card | Editing that card | Editor hook mounts its uncontrolled form and focuses the title. |
 | Editing or adding | Submit with invalid details | Editing or adding | Entity rejects details. Editor hook leaves the assignment untouched, shows a localized message and focuses the title. |
 | Editing | Submit valid details for the active card | Closed | Reducer updates only card details. The editor hook announces the update and restores focus. |
-| Editing | Cancel, hide through a filter, or delete | Closed | No unsaved details are stored. Cancel restores edit-button focus; deletion focuses Undo. |
+| Editing | Cancel, change page/filter/sort, or delete | Closed | No unsaved details are stored. Cancel restores edit-button focus; deletion focuses Undo. |
 | Loaded | Add, edit, complete, reopen, delete or undo an assignment | Loaded | The reducer updates memory; the assignment hook attempts one storage write per committed task-list change. |
+| Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
+| Browsing | Add, delete, edit or undo changes the results | Valid page | Add reveals the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
 
 - Completion, XP, assignment ID, and earned-tree slots are independent of
@@ -23,6 +38,15 @@ relationship to the legacy task store.
   are rendered as text, collapsed by default, and independently keyboard operable.
 - An edited card is identified by ID, not list index. A submit for a stale
   editor cannot save to a different card.
+
+## Verify
+
+Run `corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2`.
+Use six disposable cards, navigate to page two, apply a status or detail
+filter, and verify the result resets to page one without changing saved cards
+or XP. Clear filters, delete the last card on page two, then undo and verify
+the restored card is visible. This covers only browser-local parity; sign-in
+and cross-device isolation are tracked separately.
 
 Boundary, reducer and storage cases are in
 [assignment.test.ts](__tests__/assignment.test.ts). The add/edit, persistence,

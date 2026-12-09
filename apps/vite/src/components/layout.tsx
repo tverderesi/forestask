@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { LandingMenu } from "@/features/landing_menu";
 import { LanguageChoice } from "./language-choice";
 import { cn } from "@/lib/utils";
 import { HTMLAttributes, ReactNode } from "react";
@@ -7,12 +8,19 @@ import { useTheme, ThemeChanger } from "@/ui/theme-changer";
 export const BaseLayout = ({
   children,
   className,
+  showLandingMenu = false,
 }: {
   children: ReactNode | ReactNode[];
   className?: HTMLAttributes<HTMLDivElement>["className"];
+  showLandingMenu?: boolean;
 }) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const displayControls = <>
+    <LanguageChoice />
+    <ThemeChanger dimension="xs" aria-label={t("theme")} placeholder={t("theme")} className="max-w-[4.75rem] sm:max-w-none" />
+  </>;
+
   return (
     <div
       className={cn("w-screen h-screen overflow-y-scroll", className)}
@@ -25,8 +33,7 @@ export const BaseLayout = ({
           </p>
         </NavbarStart>
         <NavbarEnd className="min-w-0 flex-1 gap-1 sm:gap-2">
-          <LanguageChoice />
-          <ThemeChanger dimension="xs" aria-label={t("theme")} placeholder={t("theme")} className="max-w-[4.75rem] sm:max-w-none" />
+          {showLandingMenu ? <LandingMenu>{displayControls}</LandingMenu> : displayControls}
         </NavbarEnd>
       </Navbar>
       {children}

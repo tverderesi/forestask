@@ -286,3 +286,58 @@ it("cancels placement from the keyboard and undoes a completed move without chan
   render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
   expect(screen.getByRole("button", { name: "Tree 1, plot 1" })).toBeInTheDocument();
 });
+
+describe("student assignment browsing", () => {
+  it("combines sort and filters, resets the page, and does not change progress", async () => {
+    const fixtures = Array.from({ length: 7 }, (_, n) => ({
+      id: String(n), title: `Task ${10 - n}`, subject: n < 6 ? "Math" : "English",
+      due: n === 0 ? "" : `2099-06-0${n}`, completed: n === 6, xp: 100,
+      activity: n % 2 === 0 ? "test" : "homework",
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(fixtures));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    const next = tasks.getByRole("button", { name: "Next page" });
+    await user.click(next);
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(next).toBeDisabled();
+    expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 5", "Task 4"]);
+
+    await user.click(tasks.getByText("Sort and filter"));
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "deadline");
+    expect(tasks.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 9", "Task 8", "Task 7", "Task 6", "Task 5"]);
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "title");
+    expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 4", "Task 5", "Task 6", "Task 7", "Task 8"]);
+
+    await user.selectOptions(tasks.getByLabelText("Subject filter"), "Math");
+    await user.selectOptions(tasks.getByLabelText("Activity type", { exact: true }), "test");
+    await user.selectOptions(tasks.getByLabelText("Deadline filter"), "upcoming");
+    await user.click(tasks.getByRole("button", { name: "Open", exact: true }));
+    expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 6", "Task 8"]);
+    expect(tasks.queryByRole("navigation", { name: "Assignment pages" })).not.toBeInTheDocument();
+
+    await user.click(tasks.getByRole("button", { name: "Completed", exact: true }));
+    expect(tasks.getByText("No assignments match these filters.")).toBeInTheDocument();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
+  });
+
+  it("clamps the page after deletion and reveals the card after undo", async () => {
+    localStorage.setItem(storageKey, JSON.stringify(Array.from({ length: 6 }, (_, n) => ({
+      id: String(n), title: `Task ${n}`, subject: "", due: "", completed: false, xp: 100,
+    }))));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByRole("button", { name: "Next page" }));
+    await user.click(tasks.getByRole("button", { name: "Delete Task 5" }));
+    expect(tasks.getAllByRole("checkbox")).toHaveLength(5);
+    const undo = tasks.getByRole("button", { name: "Undo deletion" });
+    expect(undo).toHaveFocus();
+    await user.click(undo);
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByRole("button", { name: "Edit Task 5" })).toHaveFocus();
+  });
+});

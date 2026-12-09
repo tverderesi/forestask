@@ -8,7 +8,7 @@ export function Hero() {
   const [motion, setMotion] = useState<"play" | "still">("play");
 
   return (
-    <section className="slide-section snap-start px-4" aria-labelledby="forestask-title">
+    <section id="home" tabIndex={-1} className="slide-section snap-start px-4" aria-labelledby="forestask-title">
       <TreeIllustration className="h-40 w-40 sm:h-56 sm:w-56" motion={motion} />
       <h1 id="forestask-title" className="text-center text-3xl font-semibold md:text-5xl">
         <span lang="ja">森林の仕事</span> Forestask
