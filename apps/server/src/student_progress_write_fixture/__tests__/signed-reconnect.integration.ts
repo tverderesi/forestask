@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync, randomUUID, type KeyObject } from "node:crypto";
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { createFixtureWriteHandler } from "../http";
+import { test } from "node:test";
+import mongoose from "mongoose";
+import { createStudentIdentityBoundary } from "../../student_identity/principal";
+import { createFixtureMongoStore } from "../mongo-store";
+
+const jwt = createRequire(import.meta.url)("jsonwebtoken") as {
+  sign(payload: object, key: KeyObject, options: { algorithm: "RS256"; header: { alg: "RS256"; typ: string } }): string;
+  verify(token: string, key: KeyObject, options: { algorithms: ["RS256"]; complete: true }): {
+    header: { typ?: string }; payload: unknown;
+  };
+};
+
+test("signed student sessions isolate progress across Mongo clients and survive reconnects", async () => {
+  // This test accepts only a port on localhost, never a deployment URI.
+  const port = process.env.MIGRATION_REHEARSAL_PORT;
+  assert.ok(port && /^[0-9]{1,5}$/.test(port) && +port >= 1024 && +port <= 65535);
+  const uri = `mongodb://127.0.0.1:${port}/?replicaSet=forestask-migration-ci&directConnection=true`;
+  const databaseName = "forestask_progress_fixture_" + randomUUID().replaceAll("-", "");
+  const client = () => new mongoose.mongo.MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  const first = client();
+  const second = client();
+  const reopened = client();
+  try {
+    await Promise.all([first.connect(), second.connect()]);
+    const hello = await first.db("admin").command({ hello: 1 });
+    assert.equal(hello.setName, "forestask-migration-ci", "expected our disposable replica set");
+    const db = first.db(databaseName);
+    assert.deepEqual(await db.listCollections().toArray(), [], "requires a new, dedicated test database");
+
+    const issuer = "https://identity.forestask.test";
+    const audience = "forestask-student-api";
+    const signing = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const foreign = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const accounts = new Map([
+      ["alice/laptop", "mock-account-alice"],
+      ["alice/phone", "mock-account-alice"],
+      ["bob/phone", "mock-account-bob"],
+    ]);
+    const issue = (sub: string, sid: string, key = signing.privateKey, typ = "at+jwt") => {
+      const iat = Math.floor(Date.now() / 1000);
+      return jwt.sign({ iss: issuer, aud: audience, sub, sid, iat, exp: iat + 300, role: "admin" },
+        key, { algorithm: "RS256", header: { alg: "RS256", typ } });
+    };
+    let identityDown = false;
+    const resolveStudent = createStudentIdentityBoundary({
+      issuer, audience,
+      // Test fixture only: verify generated signatures with the installed
+      // verifier. Production provider and its token contract are not wired.
+      async verifySignedAccessToken(token) {
+        try {
+          const verified = jwt.verify(token, signing.publicKey, { algorithms: ["RS256"], complete: true });
+          return verified.header.typ === "at+jwt" ? verified.payload : null;
+        } catch {
+          return null;
+        }
+      },
+      async readSessionMembership({ issuer: sessionIssuer, subject, sessionId }) {
+        if (identityDown) throw new Error("fixture service outage");
+        const accountId = sessionIssuer === issuer ? accounts.get(`${subject}/${sessionId}`) : undefined;
+        return accountId ? { accountId, role: "student", sessionActive: true, membershipActive: true } : null;
+      },
+    });
+    const laptop = await createFixtureMongoStore(db, { resolveStudent });
+    const phone = await createFixtureMongoStore(second.db(databaseName), { resolveStudent });
+    const aliceLaptop = issue("alice", "laptop");
+    const alicePhone = issue("alice", "phone");
+    const bobPhone = issue("bob", "phone");
+    await assert.rejects(laptop.list(issue("alice", "laptop", foreign.privateKey)), { code: "FORBIDDEN" });
+    await assert.rejects(laptop.list(issue("alice", "laptop", signing.privateKey, "JWT")), { code: "FORBIDDEN" });
+
+    const info = { subject: "Math", due: null };
+    await laptop.create(aliceLaptop, "alice-only", { ...info, title: "Alice's private assignment" });
+    await assert.rejects(phone.change(bobPhone, "alice-only", 1, { type: "setCompleted", completed: true }), { code: "NOT_FOUND" });
+    await Promise.all([
+      laptop.create(aliceLaptop, "same-id", { ...info, title: "Alice's copy" }),
+      phone.create(bobPhone, "same-id", { ...info, title: "Bob's copy" }),
+    ]);
+    await assert.rejects(phone.create(alicePhone, "same-id", { ...info, title: "Duplicate" }), { code: "CONFLICT" });
+
+    const complete = { type: "setCompleted", completed: true } as const;
+    const changes = await Promise.allSettled([
+      laptop.change(aliceLaptop, "same-id", 1, complete),
+      phone.change(alicePhone, "same-id", 1, complete),
+    ]);
+    assert.equal(changes.filter(({ status }) => status === "fulfilled").length, 1);
+    const loser = changes.find((result) => result.status === "rejected");
+    assert.equal(loser?.reason?.code, "CONFLICT");
+    assert.deepEqual(await phone.change(alicePhone, "same-id", 2, complete), { id: "same-id", version: 2 });
+    const bob = await phone.list(bobPhone);
+    assert.deepEqual(bob.assignments.map(({ title }) => title), ["Bob's copy"]);
+    assert.equal(bob.xp, 0);
+    assert.equal(bob.trees, 0);
+
+    await Promise.all([first.close(), second.close()]);
+    await reopened.connect();
+    const afterReconnect = await createFixtureMongoStore(reopened.db(databaseName), { resolveStudent });
+    const alice = await afterReconnect.list(alicePhone);
+    assert.equal(alice.assignments.length, 2);
+    assert.equal(alice.assignments.find(({ id }) => id === "same-id")?.version, 2);
+    assert.equal(alice.xp, 100);
+    assert.equal(alice.trees, 1);
+    accounts.delete("alice/phone");
+    await assert.rejects(afterReconnect.change(alicePhone, "same-id", 2, { type: "delete" }), { code: "FORBIDDEN" });
+    assert.deepEqual(await afterReconnect.list(aliceLaptop), alice);
+
+    const server = createServer({ requestTimeout: 5000 }, createFixtureWriteHandler(afterReconnect));
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      const endpoint = `http://127.0.0.1:${address.port}/student/progress/assignments`;
+      const request = async (status: number, token?: string, method = "GET", path = "", body?: unknown) => {
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        const response = await fetch(endpoint + path, {
+          method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        assert.equal(response.status, status);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        return response.json();
+      };
+
+      assert.deepEqual(await request(401), { code: "UNAUTHENTICATED" });
+      assert.deepEqual(await request(401, alicePhone), { code: "UNAUTHENTICATED" });
+      accounts.set("alice/phone", "mock-account-alice");
+      assert.deepEqual(await request(400, alicePhone, "POST", "", {
+        id: "http-test", title: "Attempt to set owner", ownerId: "mock-account-bob",
+      }), { code: "INVALID_INPUT" });
+      assert.deepEqual(await request(413, alicePhone, "POST", "", {
+        id: "http-test", title: "z".repeat(5000),
+      }), { code: "BODY_TOO_LARGE" });
+      assert.deepEqual(await request(201, alicePhone, "POST", "", {
+        id: "http-test", title: "HTTP-only assignment",
+      }), { id: "http-test", version: 1 });
+      const mutation = { expectedVersion: 1, ...complete };
+      const absent = await request(404, bobPhone, "PATCH", "/missing", mutation);
+      assert.deepEqual(await request(404, bobPhone, "PATCH", "/http-test", mutation), absent);
+      assert.deepEqual(await request(200, aliceLaptop, "PATCH", "/http-test", mutation),
+        { id: "http-test", version: 2 });
+      assert.deepEqual(await request(409, alicePhone, "PATCH", "/http-test", mutation), { code: "CONFLICT" });
+      const synced = await request(200, alicePhone);
+      assert.equal(synced.xp, alice.xp + 100);
+      assert.equal(synced.assignments.find(({ id }: { id: string }) => id === "http-test")?.version, 2);
+      assert.deepEqual(await request(200, bobPhone), bob);
+
+      const deletion = await request(200, aliceLaptop, "PATCH", "/http-test", { type: "delete", expectedVersion: 2 });
+      assert.equal((await request(200, alicePhone)).xp, alice.xp);
+      await request(200, alicePhone, "PATCH", "/http-test", { type: "restore", expectedVersion: deletion.version });
+      assert.equal((await request(200, aliceLaptop)).xp, alice.xp + 100);
+      identityDown = true;
+      assert.deepEqual(await request(503, alicePhone), { code: "UNAVAILABLE" });
+    } finally {
+      const closed = once(server, "close");
+      server.close();
+      await closed;
+    }
+  } finally {
+    await Promise.all([first.close(), second.close(), reopened.close()]);
+  }
+});

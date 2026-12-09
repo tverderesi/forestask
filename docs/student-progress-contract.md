@@ -53,3 +53,11 @@ XP or tree counter can drift during a retry.
 4. Connect the Vite client only after those gates pass. Check same-account
    progress on two devices, expired session, offline and failed-save states,
    stale edits, and no duplicate XP after a retry.
+
+## Disposable persistence rehearsal
+
+[The private write fixture](../apps/server/src/student_progress_write_fixture/README.md)
+checks two synthetic owners, two sessions for one owner, concurrent
+completion, version conflicts, and reconnect through a loopback replica set.
+The test adapter refuses non-fixture database names. Production routes,
+credential providers and account stores are not configured by this rehearsal.
