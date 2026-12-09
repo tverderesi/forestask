@@ -1,5 +1,5 @@
 import { BaseLayout } from "@/components/layout";
-import { LandingPage } from "@/features/LandingPage";
+import Routes from "./Routes";
 
 import { LocalizationProvider } from "@/config/translation/localization-provider";
 
@@ -7,7 +7,7 @@ function App() {
   return (
     <LocalizationProvider>
       <BaseLayout>
-        <LandingPage />
+        <Routes pathname={window.location.pathname} />
       </BaseLayout>
     </LocalizationProvider>
   );
