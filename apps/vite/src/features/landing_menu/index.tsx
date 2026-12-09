@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 
 const links = [
-  { id: "home", label: "landingMenuHome" },
-  { id: "student-demo", label: "landingMenuDemo" },
-  { id: "about", label: "landingMenuAbout" },
-  { id: "history", label: "landingMenuHistory" },
+  { href: "#home", label: "landingMenuHome" },
+  { href: "/demo", label: "landingMenuDemo" },
+  { href: "#about", label: "landingMenuAbout" },
+  { href: "#history", label: "landingMenuHistory" },
 ] as const;
 
 export function LandingMenu({ children }: { children: ReactNode }) {
@@ -38,13 +38,15 @@ export function LandingMenu({ children }: { children: ReactNode }) {
         `${open ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] flex-col overflow-auto bg-neutral px-4 py-3 text-neutral-content shadow sm:static sm:flex sm:max-h-none sm:overflow-visible sm:bg-transparent sm:p-0 sm:shadow-none`
       }>
         <ul className="mb-3 grid gap-1 sm:hidden">
-          {links.map(({ id, label }) => (
-            <li key={id}>
+          {links.map(({ href, label }) => (
+            <li key={label}>
               <a
                 className="btn btn-ghost min-h-11 w-full justify-start"
-                href={`#${id}`}
+                href={href}
                 onClick={() => {
-                  document.getElementById(id)?.focus({ preventScroll: true });
+                  if (href.startsWith("#")) {
+                    document.getElementById(href.slice(1))?.focus({ preventScroll: true });
+                  }
                   setOpen(false);
                 }}
               >{t(label)}</a>

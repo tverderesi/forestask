@@ -15,7 +15,7 @@ function DeadlinesList({ group, tasks, today }: { group: keyof typeof groupText;
 
   return (
     <div>
-      <h4 className="mb-1 text-base font-semibold">{label}</h4>
+      <h3 className="mb-1 text-base font-semibold">{label}</h3>
       {tasks.length === 0 ? (
         <p className="text-sm">{t(groupText[group].empty)}</p>
       ) : (
@@ -42,7 +42,7 @@ export function Deadlines() {
   const { today, deadlines: { overdue, upcoming } } = useStudentDemo();
   return (
     <section aria-labelledby="deadlines-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-      <h3 id="deadlines-title" tabIndex={-1} className="mb-2 scroll-mt-24 text-xl font-semibold">{t("deadlinesTitle")}</h3>
+      <h2 id="deadlines-title" tabIndex={-1} className="mb-2 scroll-mt-24 text-xl font-semibold">{t("deadlinesTitle")}</h2>
       <p className="mb-4 text-sm">{t("deadlineSummary")}</p>
       {!overdue.length && !upcoming.length ? (
         <p>{t("deadlineEmpty")}</p>

@@ -21,7 +21,7 @@ export function LegacyEntryPage({ notice }: { notice: EntryNotice }) {
       <div className="flex flex-wrap gap-2">
         <Button asChild><a href="/">{t("routeHome")}</a></Button>
         {notice === "account" && (
-          <Button asChild intent="outline"><a href="/#student-demo">{t("tryDemo")}</a></Button>
+          <Button asChild intent="outline"><a href="/demo">{t("tryDemo")}</a></Button>
         )}
       </div>
     </main>

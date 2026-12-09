@@ -23,7 +23,7 @@ describe("legacy forest migration", () => {
     const tree = container.querySelector("svg");
     expect(tree?.querySelectorAll("path")).toHaveLength(5);
     expect(tree).toHaveAttribute("data-motion", "play");
-    expect(screen.getByRole("link", { name: "Try the student demo" })).toHaveAttribute("href", "#student-demo");
+    expect(screen.getByRole("link", { name: "Try the student demo" })).toHaveAttribute("href", "/demo");
 
     await act(() => user.click(screen.getByRole("button", { name: "Pause tree animation" })));
     expect(tree).toHaveAttribute("data-motion", "still");
