@@ -73,3 +73,14 @@ export function deadlinesFor(tasks: Task[], today = localDay()) {
 // The XP thresholds from the legacy student dashboard.
 const xpLevels = [100, 250, 500, 950, 1000, 1500, 2200, 2700, 3200, 3700, 4500];
 export const treeCountFor = (xp: number) => xpLevels.filter((threshold) => xp >= threshold).length;
+
+export function groveProgressFor(xp: number) {
+  const trees = treeCountFor(xp);
+  const previous = xpLevels[trees - 1] ?? 0;
+  const next = xpLevels[trees];
+  return next === undefined ? null : {
+    current: Math.max(0, xp - previous),
+    target: next - previous,
+    remaining: next - xp,
+  };
+}

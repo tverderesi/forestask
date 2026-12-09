@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { StudentDemoPage as StudentDemo } from "@/features/student_demo";
 import { assignmentReducer } from "@/features/student_demo/entities/assignment-state";
-import { deadlinesFor, localDay, treeCountFor } from "@/features/student_demo/entities/assignment-view";
+import { deadlinesFor, groveProgressFor, localDay, treeCountFor } from "@/features/student_demo/entities/assignment-view";
 import { storageKey } from "@/features/student_demo/service";
 import { localeStorageKey } from "@/config/translation/locale";
 import { LocalizationProvider } from "@/config/translation/localization-provider";
@@ -36,19 +36,47 @@ describe("legacy forest migration", () => {
     const { unmount } = render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     const assignment = screen.getByRole("checkbox", { name: "Read the next chapter" });
     expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "100 XP to the next tree" })).toHaveAttribute("value", "0");
 
     await act(() => user.click(assignment));
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     const forest = screen.getByRole("region", { name: "Your forest" });
     expect(forest.querySelector("img")).toHaveAttribute("src", "/media/trees/1.png");
+    expect(screen.getByText("You planted a tree!")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "150 XP to the next tree" })).toHaveAttribute("max", "150");
+    await user.click(screen.getByRole("button", { name: "See your forest" }));
+    expect(within(forest).getByRole("heading", { name: "Your forest" })).toHaveFocus();
     unmount();
 
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(screen.queryByText("You planted a tree!")).not.toBeInTheDocument();
     const restored = screen.getByRole("checkbox", { name: "Read the next chapter" });
     expect(restored).toBeChecked();
     await act(() => user.click(restored));
     expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+  });
+
+  it("only announces actual threshold crossings and never persists the announcement", async () => {
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const chapter = screen.getByRole("checkbox", { name: "Read the next chapter" });
+    const practice = screen.getByRole("checkbox", { name: "Try five practice problems" });
+    await user.click(practice);
+    expect(screen.getByText("You planted a tree!")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "100 XP to the next tree" })).toHaveAttribute("value", "50");
+    await user.click(chapter);
+    expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
+    await user.click(practice);
+    expect(screen.queryByText("You planted a tree!")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "See your forest" })).not.toBeInTheDocument();
+  });
+
+  it("handles exact and final grove XP thresholds", () => {
+    expect(groveProgressFor(0)).toEqual({ current: 0, target: 100, remaining: 100 });
+    expect(groveProgressFor(249)).toEqual({ current: 149, target: 150, remaining: 1 });
+    expect(groveProgressFor(950)).toEqual({ current: 0, target: 50, remaining: 50 });
+    expect(groveProgressFor(4500)).toBeNull();
   });
 
   it("adds a tagged assignment and filters cards by completion", async () => {

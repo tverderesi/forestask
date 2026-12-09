@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { activityTypes, assignmentDetailsSchema, formLimits, type TaskDetails } from "../entities/assignment";
-import type { AssignmentQuery, Filter } from "../entities/assignment-view";
+import { groveProgressFor, treeCountFor, type AssignmentQuery, type Filter } from "../entities/assignment-view";
 import { useAssignmentBrowser } from "./use-assignment-browser";
 import { useAssignments } from "./use-assignments";
 
@@ -12,6 +12,7 @@ export function useAssignmentEditor() {
   const browser = useAssignmentBrowser(model.tasks, model.today);
   const { filter } = browser;
   const { dispatch, lastDeleted } = model;
+  const [reward, setReward] = useState<{ trees: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [formErrors, setFormErrors] = useState({ add: false, edit: false });
@@ -73,6 +74,10 @@ export function useAssignmentEditor() {
   }
 
   function completeTask(id: string, completed: boolean) {
+    const task = model.tasks.find((assignment) => assignment.id === id);
+    if (!task || task.completed === completed) return;
+    const addedTrees = completed ? treeCountFor(model.xp + task.xp) - model.trees : 0;
+    setReward(addedTrees > 0 ? { trees: addedTrees } : null);
     dispatch({ type: "complete", id, completed });
     if ((filter === "Open" && completed) || (filter === "Completed" && !completed)) {
       if (editing === id) setEditing(null);
@@ -81,6 +86,7 @@ export function useAssignmentEditor() {
   }
 
   function deleteTask(id: string, title: string) {
+    setReward(null);
     if (editing === id) setEditing(null);
     dispatch({ type: "delete", id });
     browser.reconcilePage(model.tasks.filter((task) => task.id !== id));
@@ -89,6 +95,7 @@ export function useAssignmentEditor() {
 
   function undoDelete() {
     if (!lastDeleted) return;
+    setReward(null);
     const restored = [...model.tasks];
     restored.splice(lastDeleted.index, 0, lastDeleted.task);
     if (browser.revealAssignment(lastDeleted.task.id, restored)) setEditing(null);
@@ -139,6 +146,7 @@ export function useAssignmentEditor() {
     lastDeleted, shown: browser.shown, storageAvailable: model.storageAvailable,
     query: browser.query, subjects: browser.subjects, changeQuery,
     page: browser.page, pageCount: browser.pageCount, selectPage,
+    reward, groveProgress: groveProgressFor(model.xp),
     xp: model.xp, trees: model.trees, today: model.today, deadlines: model.deadlines,
   };
 }

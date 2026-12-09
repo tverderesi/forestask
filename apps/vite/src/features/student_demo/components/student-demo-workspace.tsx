@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useRef, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import type { Filter } from "../entities/assignment-view";
@@ -8,6 +8,7 @@ import { AssignmentBrowserControls, AssignmentPagination } from "./assignment-br
 import { AssignmentForm } from "./assignment-form";
 import { AssignmentInstructions } from "./assignment-instructions";
 import { formatDeadline } from "./deadline-display";
+import { GroveProgress } from "./grove-progress";
 import { Deadlines } from "./deadlines";
 
 const filterText = {
@@ -17,13 +18,14 @@ const filterText = {
 } as const satisfies Record<Filter, { label: string; empty: string }>;
 
 export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: number }> }) {
+  const groveTitle = useRef<HTMLHeadingElement>(null);
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const formatNumber = new Intl.NumberFormat(locale).format;
   const {
     announcement, assignmentsTitle, completeTask, deleteTask, dismissUndo, editButtons,
     editing, filter, filters, lastDeleted, query, selectFilter, shown, storageAvailable,
-    toggleEditor, trees, undoButton, undoDelete, xp,
+    reward, toggleEditor, undoButton, undoDelete,
   } = useStudentDemo();
 
   return (
@@ -37,9 +39,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
         {!storageAvailable && <p role="status" className="mb-4">{t("demoStorageUnavailable")}</p>}
         <div className="grid items-start gap-6 md:grid-cols-2">
           <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="grove-title" className="mb-2 text-xl font-semibold">{t("demoForest")}</h3>
-            <p className="mb-4" role="status">{t("demoProgress", { count: trees, trees: formatNumber(trees), xp: formatNumber(xp) })}</p>
-            <Grove count={trees} />
+            <GroveProgress Grove={Grove} headingRef={groveTitle} />
             <a
               className="link mt-3 inline-block text-sm"
               href={`${import.meta.env.BASE_URL}media/trees/CREDITS-trees.txt`}
@@ -80,6 +80,15 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
                 >{t(filterText[view].label)}</Button>
               ))}
             </div>
+            <p role="status" className={reward ? "mb-2 rounded-lg border border-success/40 bg-success/10 p-3 text-sm font-semibold" : "sr-only"}>
+              {reward && t("demoGroveEarned", { count: reward.trees, trees: formatNumber(reward.trees) })}
+            </p>
+            {reward && <Button type="button" intent="outline" size="sm" className="mb-4 min-h-11"
+              onClick={() => {
+                groveTitle.current?.focus({ preventScroll: true });
+                groveTitle.current?.scrollIntoView?.({ block: "nearest" });
+              }}
+            >{t("demoGroveVisit")}</Button>}
             <AssignmentBrowserControls />
             {shown.length === 0 ? (
               <p className="my-4">{t(query.subject || query.activity || query.deadline !== "any" ? "demoEmptyFiltered" : filterText[filter].empty)}</p>
