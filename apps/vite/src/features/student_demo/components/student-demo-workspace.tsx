@@ -9,6 +9,7 @@ import { AssignmentForm } from "./assignment-form";
 import { AssignmentInstructions } from "./assignment-instructions";
 import { formatDeadline } from "./deadline-display";
 import { GroveProgress } from "./grove-progress";
+import { WorkspaceOverview } from "./workspace-overview";
 import { Deadlines } from "./deadlines";
 
 const filterText = {
@@ -23,7 +24,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   const locale = i18n.resolvedLanguage ?? "en";
   const formatNumber = new Intl.NumberFormat(locale).format;
   const {
-    announcement, assignmentsTitle, completeTask, deleteTask, dismissUndo, editButtons,
+    announcement, assignmentChecks, assignmentsTitle, completeTask, deleteTask, dismissUndo, editButtons,
     editing, filter, filters, lastDeleted, query, selectFilter, shown, storageAvailable,
     reward, toggleEditor, undoButton, undoDelete,
   } = useStudentDemo();
@@ -35,18 +36,11 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
         <p className="mb-6 max-w-2xl">
           {t("demoIntro")}
         </p>
-        <a href="#deadlines-title" className="link mb-6 inline-flex min-h-11 items-center">{t("demoJump")}</a>
+        <WorkspaceOverview />
         {!storageAvailable && <p role="status" className="mb-4">{t("demoStorageUnavailable")}</p>}
-        <div className="grid items-start gap-6 md:grid-cols-2">
-          <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <GroveProgress Grove={Grove} headingRef={groveTitle} />
-            <a
-              className="link mt-3 inline-block text-sm"
-              href={`${import.meta.env.BASE_URL}media/trees/CREDITS-trees.txt`}
-            >{t("demoCredits")}</a>
-          </section>
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section aria-labelledby="tasks-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
-            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 text-xl font-semibold">{t("demoAssignments")}</h3>
+            <h3 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 scroll-mt-24 text-xl font-semibold">{t("demoAssignments")}</h3>
             <p role="status" className="sr-only">{announcement && t(announcement.message, { title: announcement.title })}</p>
             {lastDeleted && (
               <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-base-100 p-3">
@@ -101,6 +95,10 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
                         type="checkbox"
                         className="checkbox checkbox-primary checkbox-sm"
                         checked={task.completed}
+                        ref={(checkbox) => {
+                          if (checkbox) assignmentChecks.current.set(task.id, checkbox);
+                          else assignmentChecks.current.delete(task.id);
+                        }}
                         onChange={(event) => completeTask(task.id, event.currentTarget.checked)}
                       />
                       <span className="min-w-0 break-words font-semibold">{task.title}</span>
@@ -146,6 +144,13 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
             )}
             <AssignmentPagination />
             <AssignmentForm />
+          </section>
+          <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
+            <GroveProgress Grove={Grove} headingRef={groveTitle} />
+            <a
+              className="link mt-3 inline-block text-sm"
+              href={`${import.meta.env.BASE_URL}media/trees/CREDITS-trees.txt`}
+            >{t("demoCredits")}</a>
           </section>
           <div className="md:col-span-2"><Deadlines /></div>
         </div>

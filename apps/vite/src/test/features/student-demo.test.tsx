@@ -79,6 +79,30 @@ describe("legacy forest migration", () => {
     expect(groveProgressFor(4500)).toBeNull();
   });
 
+  it("reveals the next open assignment through filters and pagination without editing data", async () => {
+    const user = userEvent.setup();
+    const tasks = Array.from({ length: 7 }, (_, index) => ({
+      id: String(index), title: "Practice " + index, subject: index < 6 ? "Math" : "English",
+      due: index < 6 ? "" : "2020-01-01", xp: 100, completed: false,
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(tasks));
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const overview = within(screen.getByRole("region", { name: "Next assignment" }));
+    expect(overview.getByText("Practice 6")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Completed" }));
+    expect(screen.queryByRole("checkbox", { name: "Practice 6" })).not.toBeInTheDocument();
+    const before = localStorage.getItem(storageKey);
+    await user.click(overview.getByRole("button", { name: "Show assignment" }));
+    const target = screen.getByRole("checkbox", { name: "Practice 6" });
+    expect(target).toHaveFocus();
+    expect(target).not.toBeChecked();
+    expect(localStorage.getItem(storageKey)).toBe(before);
+    expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    const nav = within(screen.getByRole("navigation", { name: "Student demo sections" }));
+    expect(nav.getByRole("link", { name: "Assignments" })).toHaveAttribute("href", "#tasks-title");
+    expect(nav.getByRole("link", { name: "Your forest" })).toHaveAttribute("href", "#grove-title");
+  });
+
   it("adds a tagged assignment and filters cards by completion", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
