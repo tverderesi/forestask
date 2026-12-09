@@ -11,6 +11,7 @@ import { formatDeadline } from "./deadline-display";
 import { GroveProgress } from "./grove-progress";
 import { WorkspaceOverview } from "./workspace-overview";
 import { Deadlines } from "./deadlines";
+import "./student-demo-scenery.css";
 
 const filterText = {
   All: { label: "demoFilterAll", empty: "demoEmptyAll" },
@@ -30,17 +31,17 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   } = useStudentDemo();
 
   return (
-    <main id="student-demo" tabIndex={-1} className="min-h-screen px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
-      <div className="mx-auto max-w-4xl">
-        <a href="/" className="link mb-2 inline-flex min-h-11 items-center">{t("routeHome")}</a>
-        <h1 id="student-demo-title" className="mb-3 text-3xl font-semibold text-primary">{t("demoTitle")}</h1>
-        <p className="mb-6 max-w-2xl">
-          {t("demoIntro")}
-        </p>
+    <main id="student-demo" tabIndex={-1} className="student-meadow min-h-screen px-4 pb-12 pt-24 sm:px-8" aria-labelledby="student-demo-title">
+      <div className="mx-auto max-w-5xl">
+        <header className="student-meadow-intro mb-8 max-w-xl rounded-3xl p-5 sm:mb-12 sm:p-7">
+          <a href="/" className="link mb-2 inline-flex min-h-11 items-center">{t("routeHome")}</a>
+          <h1 id="student-demo-title" className="mb-3 text-4xl font-bold tracking-tight sm:text-5xl">{t("demoTitle")}</h1>
+          <p className="max-w-prose">{t("demoIntro")}</p>
+        </header>
         <WorkspaceOverview />
         {!storageAvailable && <p role="status" className="mb-4">{t("demoStorageUnavailable")}</p>}
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section aria-labelledby="tasks-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
+          <section aria-labelledby="tasks-title" className="student-meadow-panel min-w-0 rounded-3xl p-4 sm:p-6">
             <h2 id="tasks-title" ref={assignmentsTitle} tabIndex={-1} className="mb-3 scroll-mt-24 text-xl font-semibold">{t("demoAssignments")}</h2>
             <p role="status" className="sr-only">{announcement && t(announcement.message, { title: announcement.title })}</p>
             {lastDeleted && (
@@ -88,13 +89,13 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
             {shown.length === 0 ? (
               <p className="my-4">{t(query.subject || query.activity || query.deadline !== "any" ? "demoEmptyFiltered" : filterText[filter].empty)}</p>
             ) : (
-              <ul className="mb-5 space-y-2">
+              <ul className="mb-5 space-y-3">
                 {shown.map((task) => (
-                  <li key={task.id} className="rounded-lg bg-base-100 p-3">
+                  <li key={task.id} className="student-assignment-card rounded-2xl p-3 sm:p-4" data-completed={task.completed}>
                     <label className="flex cursor-pointer flex-wrap items-center gap-2">
                       <input
                         type="checkbox"
-                        className="checkbox checkbox-primary checkbox-sm"
+                        className="student-assignment-check checkbox checkbox-primary checkbox-sm"
                         checked={task.completed}
                         ref={(checkbox) => {
                           if (checkbox) assignmentChecks.current.set(task.id, checkbox);
@@ -146,7 +147,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
             <AssignmentPagination />
             <AssignmentForm />
           </section>
-          <section aria-labelledby="grove-title" className="rounded-2xl bg-base-200 p-4 sm:p-6">
+          <section aria-labelledby="grove-title" className="student-meadow-panel min-w-0 rounded-3xl p-4 sm:p-6">
             <GroveProgress Grove={Grove} headingRef={groveTitle} />
             <a
               className="link mt-3 inline-block text-sm"

@@ -57,3 +57,11 @@ Boundary, reducer and storage cases are in
 [assignment.test.ts](__tests__/assignment.test.ts). The add/edit, persistence,
 focus/undo, localization and grove flows are in
 [student-demo.test.tsx](../../test/features/student-demo.test.tsx).
+
+## Presentation
+
+The demo reuses the original Florestarefa meadow artwork (legacy backgrounds
+`4.png` and `0.png`, resized as WebP) for the day and night palettes. The scene
+is decorative and scoped to `/demo`. CSS handles staggered card entrances,
+instruction reveals, and a brief completion bounce. Reduced motion keeps the
+same controls and feedback without the movement. No animation controls state.

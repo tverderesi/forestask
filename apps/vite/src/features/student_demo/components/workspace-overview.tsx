@@ -8,7 +8,7 @@ export function WorkspaceOverview() {
   const { nextAssignment, showNextAssignment } = useStudentDemo();
   return (
     <>
-      <section aria-labelledby="demo-next-assignment" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-4 sm:p-5">
+      <section aria-labelledby="demo-next-assignment" className="mb-3 flex flex-wrap items-center justify-between gap-3 student-meadow-panel rounded-3xl p-4 sm:p-5">
         <div className="min-w-0">
           <h2 id="demo-next-assignment" className="mb-1 text-sm font-semibold text-primary">{t("demoNextHeading")}</h2>
           <p className="break-words text-xl font-semibold">{nextAssignment?.title ?? t("demoNextCaughtUp")}</p>
@@ -18,7 +18,7 @@ export function WorkspaceOverview() {
         </div>
         {nextAssignment && <Button type="button" intent="primary" className="min-h-11" onClick={showNextAssignment}>{t("demoNextShow")}</Button>}
       </section>
-      <nav aria-label={t("demoSections")} className="mb-5 flex flex-wrap gap-x-5">
+      <nav aria-label={t("demoSections")} className="student-meadow-nav mb-5 flex w-fit flex-wrap gap-x-5 rounded-2xl px-4">
         <a href="#tasks-title" className="link inline-flex min-h-11 items-center">{t("demoAssignments")}</a>
         <a href="#grove-title" className="link inline-flex min-h-11 items-center">{t("demoForest")}</a>
         <a href="#deadlines-title" className="link inline-flex min-h-11 items-center">{t("demoJump")}</a>
