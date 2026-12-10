@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { createFixtureWriteHandler } from "../http";
+import { createFixtureProgressService } from "../../../../vite/src/features/private_progress_fixture/service";
 import { test } from "node:test";
 import mongoose from "mongoose";
 import { createStudentIdentityBoundary } from "../../student_identity/principal";
@@ -155,6 +156,30 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       assert.equal((await request(200, alicePhone)).xp, alice.xp);
       await request(200, alicePhone, "PATCH", "/http-test", { type: "restore", expectedVersion: deletion.version });
       assert.equal((await request(200, aliceLaptop)).xp, alice.xp + 100);
+      // Exercise the same service the future fixture UI will call. Node fetch
+      // has no document origin; this test adapts only our actual loopback host.
+      const send: typeof fetch = (url, init) => fetch(new URL(String(url), endpoint), init);
+      const aliceClient = createFixtureProgressService(aliceLaptop, send);
+      const bobClient = createFixtureProgressService(bobPhone, send);
+      const expiredClient = createFixtureProgressService(issue("alice", "phone", foreign.privateKey), send);
+      const signal = new AbortController().signal;
+      const initial = await aliceClient.read(signal);
+      const row = initial.assignments.find(({ id }) => id === "http-test");
+      assert.ok(row?.completedAt);
+      const completion = { id: row.id, expectedVersion: row.version, completed: false };
+      await assert.rejects(bobClient.setCompleted(completion, signal), { reason: "stale" });
+      await assert.rejects(expiredClient.read(signal), { reason: "expired" });
+      const reopenedReceipt = await aliceClient.setCompleted(completion, signal);
+      const freshClient = createFixtureProgressService(alicePhone, send);
+      assert.equal((await freshClient.read(signal)).xp, alice.xp);
+      await assert.rejects(freshClient.setCompleted(completion, signal), { reason: "stale" });
+      const done = { ...completion, expectedVersion: reopenedReceipt.version, completed: true };
+      const completed = await freshClient.setCompleted(done, signal);
+      assert.equal((await aliceClient.read(signal)).xp, alice.xp + 100);
+      await assert.rejects(aliceClient.setCompleted(done, signal), { reason: "stale" });
+      assert.deepEqual(await aliceClient.setCompleted({ ...done, expectedVersion: completed.version }, signal), completed);
+      assert.equal((await freshClient.read(signal)).xp, alice.xp + 100);
+      assert.deepEqual(await bobClient.read(signal), bob);
       identityDown = true;
       assert.deepEqual(await request(503, alicePhone), { code: "UNAVAILABLE" });
     } finally {
