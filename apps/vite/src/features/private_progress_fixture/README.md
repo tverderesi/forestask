@@ -1,19 +1,28 @@
-# Private progress transport rehearsal
+# Private progress transport and browser rehearsal
 
-This feature-local service is **fixture only**. It has no public route, UI,
-provider, credential persistence, or automatic retry. The demo does not import it.
+This feature is fixture only. No public route, real identity provider, real account
+data, or credential persistence. The public demo does not import it.
 
-| Request | Accepted result | Failure |
+| State | Event | Result |
 | --- | --- | --- |
-| Read owner snapshot | A validated list with unique IDs and server-owned XP | Expired session or unavailable |
-| Complete/reopen with expected revision | Receipt for the same ID at that revision or one revision newer | Refresh after a conflict or unavailable outcome; never auto-replay |
-| Cancel the active session | No result delivered to the caller, even if transport resolves late | A dispatched request may still have committed on the server |
+| New fixture session | Connect or reconnect | Remount the provider and read current progress |
+| Ready | Complete or reopen | Send one versioned write, then read authoritative progress and XP |
+| Saving | Conflict or unavailable outcome | Clear the old view; refresh only, never auto-replay the write |
+| Loading or saving | Account changes | Cancel in-flight work and discard late results |
+| Any request | Session expires | Hide previous progress; reconnect with a new session |
 
-Requests are same-origin and uncached. The caller owns an in-memory session token
-and must cancel and discard stale data when changing accounts. The server owns
-the actual account, completion clock and XP.
+A dispatched write may still have committed even if the caller cancels or loses its reply.
+Requests are same-origin and uncached. Only a validated snapshot determines displayed XP.
 
-Vitest covers validation, cancellation and error states. The signed loopback
-rehearsal calls this client against a disposable replica set with two
-fictional students. It checks reopening, reconnecting, retries, and isolation.
-This is transport evidence, not a mounted browser UI or live account pilot.
+For a local browser rehearsal, start Vite bound to loopback, then open
+`http://127.0.0.1:5173/e2e/private-progress-fixture.html`. Select a fictional
+student, complete and reopen the task, switch students, expire the session and
+reconnect. Both fixture students use the same assignment ID but have independent
+progress. The fixture transport handles requests in memory; nothing is saved across
+reload or sent to a server. The page only mounts in a loopback dev session and is
+not a Vite production entry.
+
+Vitest covers account switches with a delayed response, stale writes, expiry and
+the validation boundary. The separately signed loopback rehearsal exercises the
+same client service against disposable MongoDB. Neither proves live identity
+integration or real student-data cutover.
