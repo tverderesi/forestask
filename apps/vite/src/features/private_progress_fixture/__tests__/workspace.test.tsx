@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { fixtureLabels } from "../fixture-labels";
