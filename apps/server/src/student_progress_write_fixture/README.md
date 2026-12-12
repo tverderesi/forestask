@@ -28,3 +28,27 @@ corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test src
 CI supplies the fresh replica set for the second test. Production provider,
 membership, approved datastore, privacy and retention review and data cutover
 remain separate decisions.
+
+
+### Optional phone-width signed browser proof
+
+Run the usual disposable loopback replica-set setup (see the CI workflow), then
+start Vite separately with `corepack pnpm@8.15.9 --filter vite dev --host 127.0.0.1 --port 4175 --strictPort`.
+Use an isolated tools directory containing `playwright-core@1.56.1` and the
+absolute path of a compatible local Chromium executable. No browser packages
+are added to the application lockfile.
+
+```sh
+MIGRATION_REHEARSAL_PORT=37017 FORESTASK_VITE_FIXTURE_PORT=4175 \
+  FORESTASK_BROWSER_TOOLS=/absolute/path/to/browser-tools \
+  FORESTASK_CHROMIUM=/absolute/path/to/chromium \
+  corepack pnpm@8.15.9 --filter forestask-server exec node --import tsx --test \
+  src/student_progress_write_fixture/__tests__/signed-reconnect.integration.ts
+```
+
+The optional step opens the existing Vite fixture at 390px. Only this disposable
+browser gets generated test tokens in memory; intercepted progress requests
+are forwarded to the actual local HTTP adapter with no cross-origin fallback.
+It verifies completion and reopen, a new signed session, expiry, separate
+records with the same card ID, and no extra write. This does not test a real
+sign-in provider, add a production route, or connect a student database.
