@@ -9,6 +9,7 @@ import { test } from "node:test";
 import mongoose from "mongoose";
 import { createStudentIdentityBoundary } from "../../student_identity/principal";
 import { createFixtureMongoStore } from "../mongo-store";
+import { browserFixtureConfig, verifyBrowserProgress } from "./fixture-browser-proof";
 
 const jwt = createRequire(import.meta.url)("jsonwebtoken") as {
   sign(payload: object, key: KeyObject, options: { algorithm: "RS256"; header: { alg: "RS256"; typ: string } }): string;
@@ -17,7 +18,7 @@ const jwt = createRequire(import.meta.url)("jsonwebtoken") as {
   };
 };
 
-test("signed student sessions isolate progress across Mongo clients and survive reconnects", async () => {
+test("signed student sessions isolate progress across Mongo clients and survive reconnects", async (context) => {
   // This test accepts only a port on localhost, never a deployment URI.
   const port = process.env.MIGRATION_REHEARSAL_PORT;
   assert.ok(port && /^[0-9]{1,5}$/.test(port) && +port >= 1024 && +port <= 65535);
@@ -43,9 +44,9 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       ["alice/phone", "mock-account-alice"],
       ["bob/phone", "mock-account-bob"],
     ]);
-    const issue = (sub: string, sid: string, key = signing.privateKey, typ = "at+jwt") => {
+    const issue = (sub: string, sid: string, key = signing.privateKey, typ = "at+jwt", ttl = 300) => {
       const iat = Math.floor(Date.now() / 1000);
-      return jwt.sign({ iss: issuer, aud: audience, sub, sid, iat, exp: iat + 300, role: "admin" },
+      return jwt.sign({ iss: issuer, aud: audience, sub, sid, iat, exp: iat + ttl, role: "admin" },
         key, { algorithm: "RS256", header: { alg: "RS256", typ } });
     };
     let identityDown = false;
@@ -180,6 +181,29 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       assert.deepEqual(await aliceClient.setCompleted({ ...done, expectedVersion: completed.version }, signal), completed);
       assert.equal((await freshClient.read(signal)).xp, alice.xp + 100);
       assert.deepEqual(await bobClient.read(signal), bob);
+      const browserConfig = browserFixtureConfig(process.env);
+      if (browserConfig) {
+        await context.test("390px browser crosses signed HTTP and disposable MongoDB", async () => {
+          for (const sid of ["first", "reconnected", "switched"]) {
+            accounts.set(`browser-alice/${sid}`, "mock-browser-account-a");
+          }
+          accounts.set("browser-bob/first", "mock-browser-account-b");
+          const a = ["first", "reconnected", "switched"].map((sid) => issue("browser-alice", sid));
+          const b = issue("browser-bob", "first");
+          await afterReconnect.create(a[0], "same-browser-id", { ...info, title: "Alice's signed assignment" });
+          await afterReconnect.create(b, "same-browser-id", { ...info, title: "Bob's signed assignment" });
+          await verifyBrowserProgress(browserConfig, new URL(endpoint), {
+            a, b: [b], expired: issue("browser-alice", "reconnected", signing.privateKey, "at+jwt", -1),
+          });
+          const [aliceBrowser, bobBrowser] = await Promise.all([
+            afterReconnect.list(a[2]), afterReconnect.list(b),
+          ]);
+          assert.equal(aliceBrowser.assignments[0].version, 3);
+          assert.equal(aliceBrowser.xp, 0);
+          assert.equal(bobBrowser.assignments[0].version, 1);
+          assert.equal(bobBrowser.xp, 0);
+        });
+      }
       identityDown = true;
       assert.deepEqual(await request(503, alicePhone), { code: "UNAVAILABLE" });
     } finally {

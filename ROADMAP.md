@@ -37,7 +37,9 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [x] Specify the assignments and completion contract and test the isolated
   XP and retry rules. See the [private progress contract](docs/student-progress-contract.md).
 - [ ] Add verified student identity and owner-scoped storage, then connect
-  the approved API. No live account storage is connected yet.
+  the approved API. The [signed browser rehearsal](apps/server/src/student_progress_write_fixture/README.md#optional-phone-width-signed-browser-proof)
+  covers two fictional accounts through loopback HTTP and disposable MongoDB.
+  No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
 - [ ] Check whether a separately hosted legacy task store contains real records. If
