@@ -397,6 +397,13 @@ describe("student assignment browsing", () => {
     expect(tasks.getByText("No assignments match these filters.")).toBeInTheDocument();
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
+    await user.click(tasks.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
+    expect(tasks.getByRole("heading", { name: "Assignments" })).toHaveFocus();
+    expect(tasks.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+    expect(tasks.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
   });
 
   it("clamps the page after deletion and reveals the card after undo", async () => {
