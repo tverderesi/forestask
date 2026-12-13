@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { completionReceiptSchema, completionRequestSchema, progressSchema } from "./entities";
+import { completionReceiptSchema, completionRequestSchema, progressSchema, groveSnapshotSchema, groveMoveSchema } from "./entities";
 
 export class PrivateProgressError extends Error {
   constructor(readonly reason: "expired" | "stale" | "unavailable") {
@@ -37,7 +37,23 @@ export function createFixtureProgressService(accessToken: string, send: typeof f
     }
   }
 
+  const grovePath = "/student/progress/grove";
   return {
+    async readGrove(signal: AbortSignal) {
+      const result = groveSnapshotSchema.safeParse(await request(grovePath, signal));
+      if (!result.success) throw new PrivateProgressError("unavailable");
+      return result.data;
+    },
+    async moveGrove(input: z.infer<typeof groveMoveSchema>, signal: AbortSignal) {
+      const move = groveMoveSchema.safeParse(input);
+      if (!move.success) throw new PrivateProgressError("unavailable");
+      const result = groveSnapshotSchema.safeParse(await request(grovePath, signal, JSON.stringify(move.data)));
+      if (!result.success || result.data.version < input.expectedVersion ||
+          result.data.version > input.expectedVersion + 1 || result.data.plots[input.slot] !== input.plot) {
+        throw new PrivateProgressError("unavailable");
+      }
+      return result.data;
+    },
     async read(signal: AbortSignal) {
       const snapshot = progressSchema.safeParse(await request(path, signal));
       if (!snapshot.success) throw new PrivateProgressError("unavailable");
