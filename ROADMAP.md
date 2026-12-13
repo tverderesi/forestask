@@ -39,7 +39,8 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [ ] Add verified student identity and owner-scoped storage, then connect
   the approved API. The [signed browser rehearsal](apps/server/src/student_progress_write_fixture/README.md#optional-phone-width-signed-browser-proof)
   covers two fictional accounts through loopback HTTP and disposable MongoDB.
-  No live account storage is connected yet.
+  The fixture API also rehearses owner-scoped grove placement over signed HTTP.
+  Browser placement over that API is not yet wired. No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
 - [ ] Check whether a separately hosted legacy task store contains real records. If

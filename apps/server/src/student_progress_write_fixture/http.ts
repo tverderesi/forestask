@@ -1,8 +1,16 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { AssignmentError, type AssignmentChange, type AssignmentDetails, type viewProgress } from "../student-progress/assignments";
 
+import type { GroveMove } from "./grove-layout";
+
+type GroveReceipt = { version: number; plots: number[] };
+
 type Receipt = { id: string; version: number };
 type Progress = {
+  grove?: {
+    read: (token: string) => Promise<GroveReceipt>;
+    move: (token: string, move: GroveMove) => Promise<GroveReceipt>;
+  };
   list: (token: string) => Promise<ReturnType<typeof viewProgress>>;
   create: (token: string, id: string, details: AssignmentDetails) => Promise<Receipt>;
   change: (token: string, id: string, version: number, input: AssignmentChange) => Promise<Receipt>;
@@ -10,6 +18,7 @@ type Progress = {
 type JsonObject = Record<string, unknown>;
 const maxBodyBytes = 4096;
 const collectionPath = "/student/progress/assignments";
+const grovePath = "/student/progress/grove";
 
 class RequestError extends Error {
   constructor(readonly status: number, readonly code: string) {
@@ -100,9 +109,20 @@ export function createFixtureWriteHandler(progress: Progress) {
     try {
       const url = req.url ?? "";
       const item = new RegExp(`^${collectionPath}/([A-Za-z0-9_-]{1,64})$`).exec(url);
-      if (url !== collectionPath && !item) fail(404, "NOT_FOUND");
+      const grove = url === grovePath ? progress.grove : undefined;
+      if (url !== collectionPath && !item && !grove) fail(404, "NOT_FOUND");
       const token = bearer(req);
-      if (url === collectionPath && req.method === "GET") {
+      if (grove && req.method === "GET") {
+        send(200, await grove.read(token));
+      } else if (grove && req.method === "PATCH") {
+        const body = await readBody(req);
+        exactlyFields(body, ["expectedVersion", "slot", "plot"]);
+        const { expectedVersion, slot, plot } = body;
+        if (typeof expectedVersion !== "number" || typeof slot !== "number" || typeof plot !== "number") {
+          fail(400, "INVALID_INPUT");
+        }
+        send(200, await grove.move(token, { expectedVersion, slot, plot }));
+      } else if (url === collectionPath && req.method === "GET") {
         send(200, await progress.list(token));
       } else if (url === collectionPath && req.method === "POST") {
         const body = await readBody(req);
@@ -114,7 +134,7 @@ export function createFixtureWriteHandler(progress: Progress) {
         if (typeof body.expectedVersion !== "number") fail(400, "INVALID_INPUT");
         send(200, await progress.change(token, item[1], body.expectedVersion, changeFrom(body)));
       } else {
-        res.setHeader("Allow", item ? "PATCH" : "GET, POST");
+        res.setHeader("Allow", grove ? "GET, PATCH" : item ? "PATCH" : "GET, POST");
         fail(405, "METHOD_NOT_ALLOWED");
       }
     } catch (error) {

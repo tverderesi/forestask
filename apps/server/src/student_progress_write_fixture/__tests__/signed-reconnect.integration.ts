@@ -122,7 +122,8 @@ test("signed student sessions isolate progress across Mongo clients and survive 
         const headers: Record<string, string> = {};
         if (token) headers.Authorization = `Bearer ${token}`;
         if (body !== undefined) headers["Content-Type"] = "application/json";
-        const response = await fetch(endpoint + path, {
+        const url = path === "/student/progress/grove" ? new URL(path, endpoint) : endpoint + path;
+        const response = await fetch(url, {
           method, headers, body: body === undefined ? undefined : JSON.stringify(body),
         });
         assert.equal(response.status, status);
@@ -181,6 +182,58 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       assert.deepEqual(await aliceClient.setCompleted({ ...done, expectedVersion: completed.version }, signal), completed);
       assert.equal((await freshClient.read(signal)).xp, alice.xp + 100);
       assert.deepEqual(await bobClient.read(signal), bob);
+      await context.test("signed grove edits survive another session without granting XP", async () => {
+        const grove = "/student/progress/grove";
+        const patch = (token: string, expectedVersion: number, slot: number, plot: number) =>
+          request(200, token, "PATCH", grove, { expectedVersion, slot, plot });
+        await request(401, issue("alice", "phone", signing.privateKey, "at+jwt", -1), "GET", grove);
+        await request(400, alicePhone, "PATCH", grove, { expectedVersion: 0, slot: 0, plot: 3, ownerId: "mock-account-bob", xp: 999 });
+        await request(400, bobPhone, "PATCH", grove, { expectedVersion: 0, slot: 0, plot: 3 });
+        await request(400, alicePhone, "PATCH", grove, { expectedVersion: 0, slot: 1, plot: 7 });
+        assert.deepEqual(await request(200, aliceLaptop, "GET", grove), { version: 0, plots: [0] });
+
+        await request(201, aliceLaptop, "POST", "", { id: "third-for-grove", title: "Third task" });
+        await request(200, aliceLaptop, "PATCH", "/third-for-grove", { expectedVersion: 1, ...complete });
+
+        const secondDevice = client();
+        const firstMoves = await (async () => {
+          try {
+            await secondDevice.connect();
+            const independent = await createFixtureMongoStore(secondDevice.db(databaseName), { resolveStudent });
+            return await Promise.allSettled([
+              afterReconnect.grove.move(aliceLaptop, { expectedVersion: 0, slot: 1, plot: 7 }),
+              independent.grove.move(alicePhone, { expectedVersion: 0, slot: 1, plot: 8 }),
+            ]);
+          } finally {
+            await secondDevice.close();
+          }
+        })();
+        assert.equal(firstMoves.filter((move) => move.status === "fulfilled").length, 1);
+        for (const rejected of firstMoves.filter((move) => move.status === "rejected")) {
+          assert.equal(rejected.reason.code, "CONFLICT");
+        }
+        const fromPhone = await request(200, issue("alice", "phone"), "GET", grove);
+        assert.equal(fromPhone.version, 1);
+        assert.equal(fromPhone.plots[0], 0);
+        assert.ok(fromPhone.plots[1] === 7 || fromPhone.plots[1] === 8);
+        const savedPlot = fromPhone.plots[1];
+        assert.deepEqual(await patch(aliceLaptop, 1, 1, savedPlot), fromPhone);
+        assert.deepEqual(await request(409, alicePhone, "PATCH", grove, { expectedVersion: 0, slot: 1, plot: 6 }),
+          { code: "CONFLICT" });
+        assert.deepEqual(await request(200, bobPhone, "GET", grove), { version: 0, plots: [] });
+        assert.equal((await request(200, alicePhone)).xp, 300);
+
+        await request(200, aliceLaptop, "PATCH", "/third-for-grove", { expectedVersion: 2, type: "setCompleted", completed: false });
+        assert.deepEqual(await request(200, alicePhone, "GET", grove), { version: 1, plots: [0] });
+        await request(200, aliceLaptop, "PATCH", "/third-for-grove", { expectedVersion: 3, ...complete });
+        assert.deepEqual(await request(200, alicePhone, "GET", grove), fromPhone);
+        await request(200, aliceLaptop, "PATCH", "/third-for-grove", { expectedVersion: 4, type: "setCompleted", completed: false });
+        assert.deepEqual(await patch(aliceLaptop, 1, 0, savedPlot), { version: 2, plots: [savedPlot] });
+        await request(200, aliceLaptop, "PATCH", "/third-for-grove", { expectedVersion: 5, ...complete });
+        assert.deepEqual(await request(200, alicePhone, "GET", grove), { version: 2, plots: [savedPlot, 0] });
+        assert.equal((await request(200, alicePhone)).xp, 300);
+      });
+
       const browserConfig = browserFixtureConfig(process.env);
       if (browserConfig) {
         await context.test("390px browser crosses signed HTTP and disposable MongoDB", async () => {
