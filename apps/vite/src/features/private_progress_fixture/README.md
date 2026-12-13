@@ -26,3 +26,10 @@ Vitest covers account switches with a delayed response, stale writes, expiry and
 the validation boundary. The separately signed loopback rehearsal exercises the
 same client service against disposable MongoDB. Neither proves live identity
 integration or real student-data cutover.
+
+The fixture transport also validates grove reads and versioned moves against
+`/student/progress/grove`. It rejects duplicate/out-of-range plots, unexpected
+fields and invalid move receipts. Grove versioning is independent of assignment
+versions; the client sends no owner or XP. Conflicts and uncertain outcomes
+are never automatically retried. This transport slice does not mount grove
+controls or connect them to the signed browser rehearsal.
