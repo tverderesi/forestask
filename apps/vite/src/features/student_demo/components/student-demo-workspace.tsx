@@ -26,7 +26,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
   const formatNumber = new Intl.NumberFormat(locale).format;
   const {
     announcement, assignmentChecks, assignmentsTitle, completeTask, deleteTask, dismissUndo, editButtons,
-    editing, filter, filters, lastDeleted, query, selectFilter, shown, storageAvailable,
+    editing, filter, filters, lastDeleted, query, selectFilter, shown, storageAvailable, clearFilters, hasAssignments,
     reward, toggleEditor, undoButton, undoDelete,
   } = useStudentDemo();
 
@@ -87,7 +87,12 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
             >{t("demoGroveVisit")}</Button>}
             <AssignmentBrowserControls />
             {shown.length === 0 ? (
-              <p className="my-4">{t(query.subject || query.activity || query.deadline !== "any" ? "demoEmptyFiltered" : filterText[filter].empty)}</p>
+              <div className="my-4 space-y-2">
+                <p role="status">{t(!hasAssignments ? "demoEmptyAll" : query.subject || query.activity || query.deadline !== "any" ? "demoEmptyFiltered" : filterText[filter].empty)}</p>
+                {hasAssignments && (filter !== "All" || query.subject || query.activity || query.deadline !== "any") && (
+                  <Button type="button" intent="outline" size="sm" className="min-h-11" onClick={clearFilters}>{t("demoFilterClear")}</Button>
+                )}
+              </div>
             ) : (
               <ul className="mb-5 space-y-3">
                 {shown.map((task) => (
