@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 export function Benefits() {
   const { t } = useTranslation();
   return (
-    <section id="benefits" aria-labelledby="benefits-title" className="mx-auto w-full max-w-5xl snap-start px-4 py-16 sm:px-8">
+    <section id="benefits" tabIndex={-1} aria-labelledby="benefits-title" className="mx-auto w-full max-w-5xl snap-start px-4 py-16 sm:px-8">
       <h2 id="benefits-title" className="mb-6 text-3xl font-bold">{t("landingBenefitsTitle")}</h2>
       <div className="grid gap-4 md:grid-cols-2">
         <article className="rounded-2xl bg-base-200 p-5">
