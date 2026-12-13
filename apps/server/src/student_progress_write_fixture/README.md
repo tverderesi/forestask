@@ -52,3 +52,20 @@ are forwarded to the actual local HTTP adapter with no cross-origin fallback.
 It verifies completion and reopen, a new signed session, expiry, separate
 records with the same card ID, and no extra write. This does not test a real
 sign-in provider, add a production route, or connect a student database.
+
+### Signed plot placement (fixture HTTP only)
+
+`GET /student/progress/grove` returns `{ version, plots }`: the version of the
+account's independent layout and one effective plot per currently earned tree
+slot. `PATCH` accepts only `{ expectedVersion, slot, plot }`. The server
+derives the owner from the verified session and reads the earned count from
+the assignment domain. Move/swap edits compare the saved layout version; a
+stale edit conflicts and must be refreshed, not retried silently.
+
+The disposable layout collection stores one preference record per account.
+Hiding an unearned slot does not erase its preference; if the saved plot is
+occupied when a tree returns, the returning tree gets the first free plot
+without moving another tree. Assignment and layout revisions are independent.
+A layout edit never changes XP, and reads always project only earned slots.
+The signed integration tests this via loopback HTTP and disposable storage.
+The browser placement controls and real accounts are not wired to this API.
