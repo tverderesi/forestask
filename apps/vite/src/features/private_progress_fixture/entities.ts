@@ -18,3 +18,15 @@ export const progressSchema = z.strictObject({
 }).refine(({ assignments }) => new Set(assignments.map((row) => row.id)).size === assignments.length);
 export const completionRequestSchema = z.strictObject({ id, expectedVersion: version, completed: z.boolean() });
 export const completionReceiptSchema = z.strictObject({ id, version });
+
+const plot = z.number().int().min(0).max(15);
+const layoutVersion = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+export const groveSnapshotSchema = z.strictObject({
+  version: layoutVersion,
+  plots: z.array(plot).max(16).refine((plots) => new Set(plots).size === plots.length),
+});
+export const groveMoveSchema = z.strictObject({
+  expectedVersion: layoutVersion.refine((value) => value < Number.MAX_SAFE_INTEGER),
+  slot: plot,
+  plot,
+});
