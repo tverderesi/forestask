@@ -63,6 +63,7 @@ describe("public landing navigation", () => {
         <ThemeProvider>
           <BaseLayout showLandingMenu>
             <section id="about" tabIndex={-1} aria-label="About section">About</section>
+            <section id="benefits" tabIndex={-1} aria-label="Benefits section">Benefits content</section>
           </BaseLayout>
         </ThemeProvider>
       </LocalizationProvider>,
@@ -83,5 +84,12 @@ describe("public landing navigation", () => {
     await user.click(screen.getByRole("link", { name: "About the project" }));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("region", { name: "About section" })).toHaveFocus();
+    await user.click(toggle);
+    await user.click(screen.getByRole("link", { name: "Benefits" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("region", { name: "Benefits section" })).toHaveFocus();
+    await user.click(toggle);
+    await user.click(screen.getByRole("region", { name: "About section" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });
