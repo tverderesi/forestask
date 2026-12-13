@@ -69,3 +69,50 @@ describe("private progress fixture transport", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("signed grove transport", () => {
+  it("reads and moves with independent layout versions and no owner input", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ version: 0, plots: [0, 1] }))
+      .mockResolvedValueOnce(Response.json({ version: 1, plots: [1, 0] }));
+    const service = createFixtureProgressService("fixture-token", send);
+    await expect(service.readGrove(signal())).resolves.toEqual({ version: 0, plots: [0, 1] });
+    await expect(service.moveGrove({ expectedVersion: 0, slot: 0, plot: 1 }, signal()))
+      .resolves.toEqual({ version: 1, plots: [1, 0] });
+    const [path, init] = send.mock.calls[1];
+    expect(path).toBe("/student/progress/grove");
+    expect(init?.method).toBe("PATCH");
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fixture-token");
+    expect(JSON.parse(init?.body as string)).toEqual({ expectedVersion: 0, slot: 0, plot: 1 });
+  });
+
+  it("rejects invalid layouts, invalid moves and stale or uncertain receipts without replay", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ version: 1, plots: [2, 2] }))
+      .mockResolvedValueOnce(Response.json({ version: 1, plots: [16] }))
+      .mockResolvedValueOnce(Response.json({ version: 1, plots: [0], ownerId: "unexpected" }))
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ version: 3, plots: [1] }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const service = createFixtureProgressService("fixture-token", send);
+    const move = { expectedVersion: 0, slot: 0, plot: 1 };
+    for (let index = 0; index < 3; index++) {
+      await expect(service.readGrove(signal())).rejects.toMatchObject({ reason: "unavailable" });
+    }
+    await expect(service.moveGrove({ ...move, plot: 16 }, signal())).rejects.toMatchObject({ reason: "unavailable" });
+    await expect(service.moveGrove(move, signal())).rejects.toMatchObject({ reason: "stale" });
+    await expect(service.moveGrove(move, signal())).rejects.toMatchObject({ reason: "unavailable" });
+    await expect(service.readGrove(signal())).rejects.toMatchObject({ reason: "expired" });
+    expect(send).toHaveBeenCalledTimes(6);
+  });
+
+  it("discards a layout response after cancellation", async () => {
+    const controller = new AbortController();
+    const send = vi.fn<typeof fetch>().mockImplementation(async () => {
+      controller.abort();
+      return Response.json({ version: 1, plots: [0] });
+    });
+    await expect(createFixtureProgressService("fixture-token", send).readGrove(controller.signal))
+      .rejects.toMatchObject({ name: "AbortError" });
+  });
+});
