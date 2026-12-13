@@ -25,6 +25,7 @@ signed-in route works. Keep the legacy frontend available until the
   session must not change the active account's UI or data.
 - Role and record ownership come from the verified server session. Onboarding
   UI, query parameters, browser storage and old URLs cannot confer privileges.
+- Clearing assignment filters resets the page and status, subject, activity and deadline criteria, preserves sorting, and never writes assignment records. An empty collection is distinct from an empty filtered view.
 - Assignment completion and undo are idempotent. A successful action updates
   progress only for its owner; layout changes never change earned XP.
 - An old link can resolve to a safe equivalent or an explicit fallback, never
