@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PrivateProgressError, type createFixtureProgressService } from "../service";
 
-export type ProgressService = ReturnType<typeof createFixtureProgressService>;
+export type ProgressService = Pick<ReturnType<typeof createFixtureProgressService>, "read" | "setCompleted">;
 type Snapshot = Awaited<ReturnType<ProgressService["read"]>>;
 type Assignment = Snapshot["assignments"][number];
 type ProgressState =
