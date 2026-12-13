@@ -20,7 +20,7 @@ const deadlineLabels = {
 
 export function AssignmentBrowserControls() {
   const { t } = useTranslation();
-  const { query, subjects, changeQuery } = useStudentDemo();
+  const { query, subjects, changeQuery, clearFilters } = useStudentDemo();
   const availableSubjects = query.subject && !subjects.includes(query.subject) ? [query.subject, ...subjects] : subjects;
 
   return (
@@ -62,6 +62,9 @@ export function AssignmentBrowserControls() {
             {deadlineFilters.map((deadline) => <option key={deadline} value={deadline}>{t(deadlineLabels[deadline])}</option>)}
           </select>
         </label>
+        {(query.status !== "All" || query.subject || query.activity || query.deadline !== "any") && (
+          <Button type="button" intent="outline" size="sm" className="min-h-11 sm:col-span-2" onClick={clearFilters}>{t("demoFilterClear")}</Button>
+        )}
       </div>
     </details>
   );
