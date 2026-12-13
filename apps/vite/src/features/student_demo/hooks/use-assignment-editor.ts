@@ -83,6 +83,12 @@ export function useAssignmentEditor() {
     browser.changeQuery(key, value);
   }
 
+  function clearFilters() {
+    setEditing(null);
+    browser.clearFilters();
+    assignmentsTitle.current?.focus();
+  }
+
   function selectFilter(view: Filter) {
     changeQuery("status", view);
   }
@@ -163,7 +169,8 @@ export function useAssignmentEditor() {
     formErrors, formLimits, activityTypes, selectFilter, closeEditor, toggleEditor,
     completeTask, deleteTask, undoDelete, dismissUndo, submitForm, setFormError,
     lastDeleted, shown: browser.shown, storageAvailable: model.storageAvailable,
-    query: browser.query, subjects: browser.subjects, changeQuery,
+    query: browser.query, subjects: browser.subjects, changeQuery, clearFilters,
+    hasAssignments: model.tasks.length > 0,
     page: browser.page, pageCount: browser.pageCount, selectPage,
     assignmentChecks, nextAssignment, showNextAssignment, reward, groveProgress: groveProgressFor(model.xp),
     xp: model.xp, trees: model.trees, today: model.today, deadlines: model.deadlines,
