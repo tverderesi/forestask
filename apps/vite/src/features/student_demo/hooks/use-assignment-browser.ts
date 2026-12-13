@@ -17,6 +17,10 @@ export function useAssignmentBrowser(tasks: readonly Task[], today: string) {
       selectPage(1);
       setQuery((previous) => ({ ...previous, [key]: value }));
     },
+    clearFilters() {
+      selectPage(1);
+      setQuery((previous) => ({ ...defaultAssignmentQuery, sort: previous.sort }));
+    },
     showNewAssignment() {
       setQuery(defaultAssignmentQuery);
       selectPage(Math.floor(tasks.length / assignmentsPerPage) + 1);
