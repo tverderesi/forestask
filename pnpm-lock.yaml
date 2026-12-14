@@ -245,8 +245,8 @@ importers:
         specifier: 1.5.3
         version: 1.5.3(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@tverderesi/tessellate':
-        specifier: file:./vendor/tverderesi-tessellate-0.4.0.tgz
-        version: file:apps/vite/vendor/tverderesi-tessellate-0.4.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+        specifier: file:./vendor/tverderesi-tessellate-0.6.0.tgz
+        version: file:apps/vite/vendor/tverderesi-tessellate-0.6.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@ui-sdk/core':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24
@@ -16461,11 +16461,11 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
     dev: false
 
-  file:apps/vite/vendor/tverderesi-tessellate-0.4.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1):
-    resolution: {integrity: sha512-yb0K30nKij+N+M4niLr7mh3BFJUMLeb8dX1UcxFkq8+RfDPM+YnFVUXqeSTWSh2rMxUNK0ATUwT7wI1yPwf8Lg==, tarball: file:apps/vite/vendor/tverderesi-tessellate-0.4.0.tgz}
-    id: file:apps/vite/vendor/tverderesi-tessellate-0.4.0.tgz
+  file:apps/vite/vendor/tverderesi-tessellate-0.6.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1):
+    resolution: {integrity: sha512-yp+wM9rkfOP+sRMyszGfFKHkSww8JogCM9UMPNNiwdzfXAhMGKk9XM1gVIaxbkZUxuPfRjMMGJIXSPJk61ppGg==, tarball: file:apps/vite/vendor/tverderesi-tessellate-0.6.0.tgz}
+    id: file:apps/vite/vendor/tverderesi-tessellate-0.6.0.tgz
     name: '@tverderesi/tessellate'
-    version: 0.4.0
+    version: 0.6.0
     engines: {node: '>=20.19.0'}
     peerDependencies:
       react: ^19.0.0

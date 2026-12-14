@@ -36,7 +36,8 @@ tarball from `vendor/`. The Vite app owns its DaisyUI 4 classes and theme.
 The native Button, Select and Disclosure come from the package's `button`,
 `select` and `disclosure` exports. The local Button adapter owns DaisyUI
 variants, preserves the HTML default submit behavior, and retains Radix Slot
-for `asChild` links. Feature state and localization stay local.
+for `asChild` links. Enrollment uses the shared `field` export for its
+accessible name input. Feature state and localization stay local.
 No Tessellate styles or DaisyUI 5 recipe are imported.
 
 To update the package, replace the pinned tarball with a tested Tessellate build
