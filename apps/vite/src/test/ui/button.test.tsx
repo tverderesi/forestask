@@ -76,7 +76,7 @@ describe("Button", () => {
     );
 
     expect(screen.getByRole("button", { name: "Unavailable" })).toBeDisabled();
-    await user.tab();
+    await user.keyboard("{Tab}");
     expect(screen.getByRole("button", { name: "Inspect" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(submit).not.toHaveBeenCalled();
