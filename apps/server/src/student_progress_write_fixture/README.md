@@ -30,11 +30,11 @@ membership, approved datastore, privacy and retention review and data cutover
 remain separate decisions.
 
 
-### Optional phone-width signed browser proof
+### Phone-width signed browser proof
 
-Run the usual disposable loopback replica-set setup (see the CI workflow), then
+CI runs this proof in the disposable MongoDB job. To reproduce it locally, start the disposable loopback replica set (see the CI workflow), then
 start Vite separately with `corepack pnpm@8.15.9 --filter vite dev --host 127.0.0.1 --port 4175 --strictPort`.
-Use an isolated tools directory containing `playwright-core@1.56.1` and the
+Use an isolated tools directory containing `playwright-core@1.58.2` and the
 absolute path of a compatible local Chromium executable. No browser packages
 are added to the application lockfile.
 
@@ -46,14 +46,15 @@ MIGRATION_REHEARSAL_PORT=37017 FORESTASK_VITE_FIXTURE_PORT=4175 \
   src/student_progress_write_fixture/__tests__/signed-reconnect.integration.ts
 ```
 
-The optional step opens the existing Vite fixture at 390px. Only this disposable
-browser gets generated test tokens in memory; intercepted progress requests
-are forwarded to the actual local HTTP adapter with no cross-origin fallback.
-It verifies completion and reopen, a new signed session, expiry, separate
-records with the same card ID, and no extra write. This does not test a real
-sign-in provider, add a production route, or connect a student database.
+The proof opens the existing Vite fixture in two independent 390px browser
+contexts. Each receives only its own generated student tokens in memory, and
+intercepted requests go to the loopback adapter without cross-origin fallback.
+It verifies completion and reopen, grove placement and earned XP, a new signed
+session, expiry, separate records with the same card ID, and stale-edit recovery
+without replay. This does not test a real sign-in provider, add a production
+route, or connect a student database.
 
-### Signed plot placement (fixture HTTP only)
+### Signed plot placement (fixture only)
 
 `GET /student/progress/grove` returns `{ version, plots }`: the version of the
 account's independent layout and one effective plot per currently earned tree
@@ -68,4 +69,5 @@ occupied when a tree returns, the returning tree gets the first free plot
 without moving another tree. Assignment and layout revisions are independent.
 A layout edit never changes XP, and reads always project only earned slots.
 The signed integration tests this via loopback HTTP and disposable storage.
-The browser placement controls and real accounts are not wired to this API.
+The browser controls use this API only in the loopback rehearsal. Real accounts
+are not wired to it.
