@@ -410,7 +410,7 @@ describe("student assignment browsing", () => {
     const filterLabels = ["Sort assignments", "Subject filter", "Activity type", "Deadline filter"];
     const filterIds: string[] = [];
     for (const name of filterLabels) {
-      const control = tasks.getByRole("combobox", { name, exact: true });
+      const control = tasks.getByRole("combobox", { name });
       expect(control.id).toBeTruthy();
       filterIds.push(control.id);
       await user.click(tasks.getByText(name, { exact: true }));
