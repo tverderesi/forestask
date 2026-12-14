@@ -1,3 +1,4 @@
+import { Button } from "@tverderesi/tessellate/button";
 import { type FixtureLabels } from "../fixture-labels";
 import { useFixtureProgress } from "../store";
 
@@ -9,7 +10,7 @@ export function Assignments({ labels }: { labels: FixtureLabels }) {
       <section aria-live="polite">
         <p>{labels[status]}</p>
         {status === "stale" || status === "unavailable"
-          ? <button type="button" onClick={() => void refresh()}>{labels.refresh}</button>
+          ? <Button unstyled type="button" onClick={() => void refresh()}>{labels.refresh}</Button>
           : null}
       </section>
     );
@@ -22,9 +23,9 @@ export function Assignments({ labels }: { labels: FixtureLabels }) {
       {assignments.length ? <ul>{assignments.map((assignment) =>
         <li key={assignment.id}>
           <p>{assignment.title}</p>
-          <button type="button" onClick={() => void change(assignment)}>
+          <Button unstyled type="button" onClick={() => void change(assignment)}>
             {assignment.completedAt ? labels.reopen : labels.complete}
-          </button>
+          </Button>
         </li>,
       )}</ul> : <p>{labels.empty}</p>}
     </section>

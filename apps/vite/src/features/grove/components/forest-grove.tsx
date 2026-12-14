@@ -1,3 +1,4 @@
+import { Button } from "@tverderesi/tessellate/button";
 import { useTranslation } from "react-i18next";
 import { useGrove, type GroveNotice } from "../hooks/use-grove";
 
@@ -37,7 +38,7 @@ export function ForestGrove({ count }: { count: number }) {
           const tree = plots.indexOf(plot);
           const name = tree === -1 ? t("groveEmptyPlot", { plot: number(plot + 1) })
             : t("groveTreePlot", { tree: number(tree + 1), plot: number(plot + 1) });
-          return <button key={plot} type="button" aria-label={name}
+          return <Button unstyled key={plot} type="button" aria-label={name}
             ref={(element) => {
               if (element) cells.current.set(plot, element);
               else cells.current.delete(plot);
@@ -48,12 +49,12 @@ export function ForestGrove({ count }: { count: number }) {
             className={`flex min-h-11 min-w-0 items-end justify-center rounded-lg border border-base-content/20 p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${tree !== -1 && picked === tree ? "bg-primary/20" : "bg-base-100/50"}`}>
             {tree !== -1 && <img src={`${import.meta.env.BASE_URL}media/trees/${spriteOrder[tree % spriteOrder.length]}.png`}
               alt="" className="forest-sprite h-9 max-w-full object-contain sm:h-14" />}
-          </button>;
+          </Button>;
         })}
       </div>}
-      {lastMove && <button type="button" className="btn btn-ghost min-h-11" onClick={undoMove}>
+      {lastMove && <Button unstyled type="button" className="btn btn-ghost min-h-11" onClick={undoMove}>
         {t("groveUndo")}
-      </button>}
+      </Button>}
       <p role="status" className="min-h-5 text-sm">{notice && message(notice)}</p>
     </div>
   );
