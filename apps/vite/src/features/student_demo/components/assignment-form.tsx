@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { Field } from "@tverderesi/tessellate/field";
 import { Select } from "@tverderesi/tessellate/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
@@ -5,11 +7,15 @@ import { activityLabels } from "./activity-labels";
 import type { Task } from "../entities/assignment";
 import { useStudentDemo } from "../context";
 
+// Keep the original 4px gap within the label’s click target.
+const fieldClassName = "grid [&>label]:pb-1";
+
 export function AssignmentForm({ existing }: { existing?: Task }) {
   const { t } = useTranslation();
   const { formErrors, formLimits, activityTypes, submitForm, setFormError, closeEditor } = useStudentDemo();
   const mode = existing ? "edit" : "add";
   const error = formErrors[mode];
+  const errorId = useId();
 
   return (
     <form
@@ -17,47 +23,65 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
       onSubmit={(event) => submitForm(event, mode, existing?.id)}
       className="grid gap-3"
     >
-      <label className="grid gap-1">
-        {t("demoName")}
-        <input
-          name="title"
-          className="input input-bordered w-full"
-          defaultValue={existing?.title}
-          autoFocus={Boolean(existing)}
-          required
-          maxLength={formLimits.title}
-          aria-invalid={error || undefined}
-          onChange={() => setFormError(mode, false)}
-        />
-      </label>
-      {error && <p role="alert" className="text-sm">{t("demoNameRequired")}</p>}
+      <Field
+        className={fieldClassName}
+        label={t("demoName")}
+        invalid={error}
+        describedBy={error ? errorId : undefined}
+        renderControl={(control) => (
+          <input
+            {...control}
+            name="title"
+            className="input input-bordered w-full"
+            defaultValue={existing?.title}
+            autoFocus={Boolean(existing)}
+            required
+            maxLength={formLimits.title}
+            onChange={() => setFormError(mode, false)}
+          />
+        )}
+      />
+      {error && <p id={errorId} role="alert" className="text-sm">{t("demoNameRequired")}</p>}
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-        <label className="grid gap-1">
-          {t("demoSubject")}
-          <input name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={formLimits.subject} />
-        </label>
-        <label className="grid gap-1">
-          {t("demoDeadline")}
-          <input type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
-        </label>
-      </div>
-      <label className="grid gap-1">
-        {t("demoActivity")}
-        <Select name="activity" className="select select-bordered w-full" defaultValue={existing?.activity ?? ""}>
-          <option value="">{t("demoActivityNone")}</option>
-          {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
-        </Select>
-      </label>
-      <label className="grid gap-1">
-        {t("demoInstructionsOptional")}
-        <textarea
-          name="instructions"
-          className="textarea textarea-bordered w-full"
-          defaultValue={existing?.instructions}
-          rows={3}
-          maxLength={formLimits.instructions}
+        <Field
+          className={fieldClassName}
+          label={t("demoSubject")}
+          renderControl={(control) => (
+            <input {...control} name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={formLimits.subject} />
+          )}
         />
-      </label>
+        <Field
+          className={fieldClassName}
+          label={t("demoDeadline")}
+          renderControl={(control) => (
+            <input {...control} type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
+          )}
+        />
+      </div>
+      <Field
+        className={fieldClassName}
+        label={t("demoActivity")}
+        renderControl={(control) => (
+          <Select {...control} name="activity" className="select select-bordered w-full" defaultValue={existing?.activity ?? ""}>
+            <option value="">{t("demoActivityNone")}</option>
+            {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
+          </Select>
+        )}
+      />
+      <Field
+        className={fieldClassName}
+        label={t("demoInstructionsOptional")}
+        renderControl={(control) => (
+          <textarea
+            {...control}
+            name="instructions"
+            className="textarea textarea-bordered w-full"
+            defaultValue={existing?.instructions}
+            rows={3}
+            maxLength={formLimits.instructions}
+          />
+        )}
+      />
       <div className="flex flex-wrap gap-2">
         <Button type="submit">{t(existing ? "demoSave" : "demoAdd")}</Button>
         {existing && <Button type="button" intent="outline" onClick={() => closeEditor(existing.id)}>{t("demoCancel")}</Button>}
