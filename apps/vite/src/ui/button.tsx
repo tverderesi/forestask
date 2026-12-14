@@ -48,14 +48,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, intent, size, width, shape, animation, asChild = false, type, ...props }, ref) => {
+  ({ className, intent, size, width, shape, animation, asChild = false, ...props }, ref) => {
     const classes = cn(buttonVariants({ intent, size, width, shape, animation }), className);
     if (asChild) {
-      return <Slot className={classes} ref={ref} type={type} {...props} />;
+      return <Slot className={classes} ref={ref} {...props} />;
     }
 
+    const { type, ...nativeProps } = props;
     // Preserve the app's native default, even though the shared default is "button".
-    return <SharedButton className={classes} ref={ref} type={type ?? "submit"} {...props} />;
+    return <SharedButton className={classes} ref={ref} type={type ?? "submit"} {...nativeProps} />;
   }
 );
 Button.displayName = "Button";
