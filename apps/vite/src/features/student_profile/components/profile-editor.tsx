@@ -1,3 +1,4 @@
+import { Field } from "@tverderesi/tessellate/field";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { useProfileContext } from "../context";
@@ -28,16 +29,22 @@ export function ProfileEditor({ signOut }: { signOut: () => void }) {
     <h2 id="fixture-profile-editor" className="text-xl font-semibold">{t("profileGreeting", { name: state.profile.firstName })}</h2>
     <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <fieldset className="grid min-w-0 gap-3" disabled={state.save === "saving"}>
-        <label className="grid gap-1">
-          {t("profileFirstName")}
-          <input className="input input-bordered min-w-0" value={state.draft.firstName} maxLength={60}
-            onChange={(event) => change("firstName", event.currentTarget.value)} />
-        </label>
-        <label className="grid gap-1">
-          {t("profileLastName")}
-          <input className="input input-bordered min-w-0" value={state.draft.lastName} maxLength={60}
-            onChange={(event) => change("lastName", event.currentTarget.value)} />
-        </label>
+        <Field
+          className="grid [&>label]:pb-1"
+          label={t("profileFirstName")}
+          renderControl={(control) => (
+            <input {...control} className="input input-bordered min-w-0" value={state.draft.firstName} maxLength={60}
+              onChange={(event) => change("firstName", event.currentTarget.value)} />
+          )}
+        />
+        <Field
+          className="grid [&>label]:pb-1"
+          label={t("profileLastName")}
+          renderControl={(control) => (
+            <input {...control} className="input input-bordered min-w-0" value={state.draft.lastName} maxLength={60}
+              onChange={(event) => change("lastName", event.currentTarget.value)} />
+          )}
+        />
         <fieldset className="flex flex-wrap gap-3">
           <legend>{t("enrollmentAvatarLegend")}</legend>
           {avatarSchema.options.map((avatar) => (

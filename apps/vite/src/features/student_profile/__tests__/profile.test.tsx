@@ -21,6 +21,13 @@ it("isolates saved profile and avatar changes across fixture sign-ins", async ()
   renderFixture();
   await user.click(screen.getByRole("button", { name: "Continue as Alex" }));
   const name = await screen.findByRole("textbox", { name: "First name" });
+  const lastName = screen.getByRole("textbox", { name: "Last name" });
+  expect(name.id).toBeTruthy();
+  expect(lastName.id).not.toBe(name.id);
+  await user.click(screen.getByText("Last name"));
+  expect(lastName).toHaveFocus();
+  await user.click(screen.getByText("First name"));
+  expect(name).toHaveFocus();
   await user.clear(name);
   await user.type(name, "Alex Edited");
   await user.click(screen.getByRole("radio", { name: "Sprout" }));
@@ -99,6 +106,8 @@ it("ignores a pending save after switching accounts and blocks a concurrent subm
   const button = screen.getByRole("button", { name: "Save changes" });
   await user.click(button);
   expect(button).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "First name" })).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "Last name" })).toBeDisabled();
   await user.click(button);
   expect(save).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole("button", { name: "Continue as Sam" }));

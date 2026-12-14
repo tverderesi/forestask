@@ -9,7 +9,9 @@ The [page](pages/ProfileFixturePage.tsx) owns the active synthetic session.
 The [service](service.ts) validates requests and responses. The [fixture
 adapter](fixture-service.ts) binds each session to only one made-up profile.
 The [hook](hooks/use-profile.ts) owns read and write lifecycles, and the
-[editor](components/profile-editor.tsx) renders already-validated state.
+[editor](components/profile-editor.tsx) renders already-validated state. It
+uses Tessellate Field for native name labels and controls while owning the
+fixture form layout, avatar selection and save feedback.
 
 | Event | Transition and invariant |
 |---|---|

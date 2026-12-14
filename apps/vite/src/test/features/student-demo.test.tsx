@@ -407,6 +407,16 @@ describe("student assignment browsing", () => {
     expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 5", "Task 4"]);
 
     await user.click(tasks.getByText("Sort and filter"));
+    const filterLabels = ["Sort assignments", "Subject filter", "Activity type", "Deadline filter"];
+    const filterIds: string[] = [];
+    for (const name of filterLabels) {
+      const control = tasks.getByRole("combobox", { name, exact: true });
+      expect(control.id).toBeTruthy();
+      filterIds.push(control.id);
+      await user.click(tasks.getByText(name, { exact: true }));
+      expect(control).toHaveFocus();
+    }
+    expect(new Set(filterIds).size).toBe(filterLabels.length);
     await user.selectOptions(tasks.getByLabelText("Sort assignments"), "deadline");
     expect(tasks.getByText("Page 1 of 2")).toBeInTheDocument();
     expect(tasks.getAllByRole("checkbox").map((box) => box.parentElement?.textContent)).toEqual(["Task 9", "Task 8", "Task 7", "Task 6", "Task 5"]);
