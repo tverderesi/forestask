@@ -1,5 +1,5 @@
-import { Disclosure } from "@tverderesi/trellis/disclosure";
-import { Select } from "@tverderesi/trellis/select";
+import { Disclosure } from "@tverderesi/tessellate/disclosure";
+import { Select } from "@tverderesi/tessellate/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { useStudentDemo } from "../context";
