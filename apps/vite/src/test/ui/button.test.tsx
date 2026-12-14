@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { createRef, type FormEvent } from "react";
+import userEvent from "@testing-library/user-event";
 import { test, expect, vi, describe } from "vitest";
 import { Button, buttonVariants } from "@/ui/button";
 
@@ -8,6 +10,7 @@ describe("Button", () => {
     render(<Button>Hello</Button>);
     const buttonElement = screen.getByRole("button");
     expect(buttonElement).toBeInTheDocument();
+    expect(buttonElement).toHaveClass("ds-button");
     expect(buttonElement).toHaveClass(buttonVariants());
   });
 
@@ -56,6 +59,32 @@ describe("Button", () => {
     const link = screen.getByRole("link", { name: "Hello" });
     expect(link).toHaveAttribute("href", "#student-demo");
     expect(link).toHaveClass(buttonVariants());
+    expect(link).not.toHaveAttribute("type");
+    expect(link).not.toHaveClass("ds-button");
+  });
+
+  test("preserves focus refs, disabled state and implicit form submit", async () => {
+    const user = userEvent.setup();
+    const submitRef = createRef<HTMLButtonElement>();
+    const submit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    render(
+      <form onSubmit={submit}>
+        <Button type="button" disabled>Unavailable</Button>
+        <Button type="button">Inspect</Button>
+        <Button ref={submitRef}>Save</Button>
+      </form>
+    );
+
+    expect(screen.getByRole("button", { name: "Unavailable" })).toBeDisabled();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Inspect" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(submit).not.toHaveBeenCalled();
+
+    expect(submitRef.current).toBe(screen.getByRole("button", { name: "Save" }));
+    submitRef.current?.focus();
+    await user.keyboard("{Enter}");
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 
   test("calls onClick handler when clicked", () => {
