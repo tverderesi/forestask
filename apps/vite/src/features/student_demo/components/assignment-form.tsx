@@ -2,6 +2,7 @@ import { Input } from "@tverderesi/tessellate/input";
 import { useId } from "react";
 import { Field } from "@tverderesi/tessellate/field";
 import { Select } from "@tverderesi/tessellate/select";
+import { Textarea } from "@tverderesi/tessellate/textarea";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { activityLabels } from "./activity-labels";
@@ -73,7 +74,7 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
         className={fieldClassName}
         label={t("demoInstructionsOptional")}
         renderControl={(control) => (
-          <textarea
+          <Textarea
             {...control}
             name="instructions"
             className="textarea textarea-bordered w-full"
