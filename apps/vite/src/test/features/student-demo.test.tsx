@@ -103,6 +103,33 @@ describe("legacy forest migration", () => {
     expect(nav.getByRole("link", { name: "Your forest" })).toHaveAttribute("href", "#grove-title");
   });
 
+  it("associates each assignment form with its own fields and error", async () => {
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    const addForm = within(tasks.getByRole("form", { name: "Add an assignment" }));
+    const addTitle = addForm.getByLabelText("Assignment name");
+    await act(() => user.click(tasks.getByRole("button", { name: "Edit Read the next chapter" })));
+    const editForm = within(tasks.getByRole("form", { name: "Edit assignment" }));
+    const editTitle = editForm.getByLabelText("Assignment name");
+    expect(editTitle).toHaveFocus();
+    expect(editTitle.id).toBeTruthy();
+    expect(addTitle.id).not.toBe(editTitle.id);
+    await act(() => user.click(addForm.getByText("Assignment name")));
+    expect(addTitle).toHaveFocus();
+    await act(() => user.click(editForm.getByText("Assignment name")));
+    expect(editTitle).toHaveFocus();
+    fireEvent.change(editTitle, { target: { value: "   " } });
+    await act(() => user.click(editForm.getByRole("button", { name: "Save changes" })));
+    expect(editTitle).toHaveFocus();
+    expect(editTitle).toBeInvalid();
+    expect(editTitle).toHaveAccessibleDescription("Enter an assignment name.");
+    expect(addTitle).not.toHaveAttribute("aria-describedby");
+    fireEvent.change(editTitle, { target: { value: "Valid title" } });
+    expect(editTitle).not.toHaveAttribute("aria-describedby");
+    expect(editForm.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("adds a tagged assignment and filters cards by completion", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);

@@ -60,6 +60,10 @@ focus/undo, localization and grove flows are in
 
 ## Presentation
 
+The editor uses Tessellate Field to wire each label to its own control and
+associate its localized validation message on error. Forestask owns the field
+layout, validation, focus, and storage.
+
 The demo reuses the original Florestarefa meadow artwork (legacy backgrounds
 `4.png` and `0.png`, resized as WebP) for the day and night palettes. The scene
 is decorative and scoped to `/demo`. CSS handles staggered card entrances,
