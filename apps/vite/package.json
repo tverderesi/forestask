@@ -13,7 +13,7 @@
   "dependencies": {
     "@radix-ui/react-icons": "^1.3.2",
     "@radix-ui/react-slot": "1.5.3",
-    "@tverderesi/trellis": "file:./vendor/tverderesi-trellis-0.3.0.tgz",
+    "@tverderesi/tessellate": "file:./vendor/tverderesi-tessellate-0.4.0.tgz",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
     "class-variance-authority": "^0.7.1",

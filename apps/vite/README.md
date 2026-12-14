@@ -31,12 +31,12 @@ export default {
 
 ## Shared components
 
-Forestask uses the checked-in [Trellis](https://github.com/tverderesi/trellis)
+Forestask uses the checked-in [Tessellate](https://github.com/tverderesi/tessellate)
 tarball from `vendor/`. The Vite app owns its DaisyUI 4 classes and theme.
-Select and Disclosure come from `@tverderesi/trellis/select` and
-`@tverderesi/trellis/disclosure`; feature state and localization stay local.
-No Trellis styles or DaisyUI 5 recipe are imported.
+Select and Disclosure come from `@tverderesi/tessellate/select` and
+`@tverderesi/tessellate/disclosure`; feature state and localization stay local.
+No Tessellate styles or DaisyUI 5 recipe are imported.
 
-To update the package, replace the pinned tarball with a tested Trellis build
+To update the package, replace the pinned tarball with a tested Tessellate build
 and update the Vite dependency and root pnpm 8 lockfile together. Verify
 `/demo` filters, assignment instructions, and the language chooser.

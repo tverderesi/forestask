@@ -1,4 +1,4 @@
-import { Select } from "@tverderesi/trellis/select";
+import { Select } from "@tverderesi/tessellate/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { activityLabels } from "./activity-labels";

@@ -1,4 +1,4 @@
-import { Disclosure } from "@tverderesi/trellis/disclosure";
+import { Disclosure } from "@tverderesi/tessellate/disclosure";
 import { useTranslation } from "react-i18next";
 
 export function AssignmentInstructions({ title, instructions }: { title: string; instructions: string }) {

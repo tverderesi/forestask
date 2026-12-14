@@ -1,6 +1,6 @@
 import { VariantProps, cva } from "class-variance-authority";
 
-import { Select as SharedSelect, type SelectProps as SharedSelectProps } from "@tverderesi/trellis/select";
+import { Select as SharedSelect, type SelectProps as SharedSelectProps } from "@tverderesi/tessellate/select";
 import { cn } from "@/lib/utils";
 
 export interface SelectProps
