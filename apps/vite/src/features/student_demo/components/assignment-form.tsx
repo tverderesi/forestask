@@ -1,3 +1,4 @@
+import { Input } from "@tverderesi/tessellate/input";
 import { useId } from "react";
 import { Field } from "@tverderesi/tessellate/field";
 import { Select } from "@tverderesi/tessellate/select";
@@ -29,7 +30,7 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
         invalid={error}
         describedBy={error ? errorId : undefined}
         renderControl={(control) => (
-          <input
+          <Input
             {...control}
             name="title"
             className="input input-bordered w-full"
@@ -47,14 +48,14 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
           className={fieldClassName}
           label={t("demoSubject")}
           renderControl={(control) => (
-            <input {...control} name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={formLimits.subject} />
+            <Input {...control} name="subject" className="input input-bordered w-full" defaultValue={existing?.subject} maxLength={formLimits.subject} />
           )}
         />
         <Field
           className={fieldClassName}
           label={t("demoDeadline")}
           renderControl={(control) => (
-            <input {...control} type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
+            <Input {...control} type="date" name="due" className="input input-bordered w-full min-w-0" defaultValue={existing?.due} />
           )}
         />
       </div>

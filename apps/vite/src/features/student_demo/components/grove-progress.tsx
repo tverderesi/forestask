@@ -1,3 +1,4 @@
+import { Progress } from "@tverderesi/tessellate/progress";
 import type { ComponentType, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useStudentDemo } from "../context";
@@ -19,7 +20,7 @@ export function GroveProgress({ Grove, headingRef }: {
       {groveProgress ? (
         <div className="mb-4">
           <p id="grove-progress-label" className="text-sm">{t("demoGroveNext", { xp: format(groveProgress.remaining) })}</p>
-          <progress className="progress progress-primary h-2 w-full" aria-labelledby="grove-progress-label"
+          <Progress className="progress progress-primary h-2 w-full" aria-labelledby="grove-progress-label"
             value={groveProgress.current} max={groveProgress.target} />
         </div>
       ) : <p className="mb-4 text-sm">{t("demoGroveFull")}</p>}
