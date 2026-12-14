@@ -1,5 +1,6 @@
 import { Disclosure } from "@tverderesi/tessellate/disclosure";
 import { Field } from "@tverderesi/tessellate/field";
+import { Pagination } from "@tverderesi/tessellate/pagination";
 import { Select, type SelectProps } from "@tverderesi/tessellate/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
@@ -81,14 +82,21 @@ export function AssignmentPagination() {
   const { format } = new Intl.NumberFormat(i18n.resolvedLanguage ?? "en");
 
   return (
-    <nav aria-label={t("demoPages")} className="mb-5 flex flex-wrap items-center justify-between gap-2">
-      <Button type="button" size="sm" intent="outline" className="min-h-11" aria-label={t("demoPagePrevious")} disabled={page === 1} onClick={() => selectPage(page - 1)}>
-        <span aria-hidden="true">←</span>
-      </Button>
-      <span role="status" className="text-sm">{t("demoPagePosition", { page: format(page), total: format(pageCount) })}</span>
-      <Button type="button" size="sm" intent="outline" className="min-h-11" aria-label={t("demoPageNext")} disabled={page === pageCount} onClick={() => selectPage(page + 1)}>
-        <span aria-hidden="true">→</span>
-      </Button>
-    </nav>
+    <Pagination
+      label={t("demoPages")}
+      className="mb-5 flex flex-wrap items-center justify-between gap-2"
+      page={page}
+      pageCount={pageCount}
+      onPageChange={selectPage}
+      previousLabel={t("demoPagePrevious")}
+      nextLabel={t("demoPageNext")}
+      position={t("demoPagePosition", { page: format(page), total: format(pageCount) })}
+      positionClassName="text-sm"
+      renderControl={(direction, props) => (
+        <Button {...props} size="sm" intent="outline" className="min-h-11">
+          <span aria-hidden="true">{direction === "previous" ? "←" : "→"}</span>
+        </Button>
+      )}
+    />
   );
 }
