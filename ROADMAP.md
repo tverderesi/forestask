@@ -37,10 +37,11 @@ or modified. The old sign-in and profile pages remain visible in the separate
 - [x] Specify the assignments and completion contract and test the isolated
   XP and retry rules. See the [private progress contract](docs/student-progress-contract.md).
 - [ ] Add verified student identity and owner-scoped storage, then connect
-  the approved API. The [signed browser rehearsal](apps/server/src/student_progress_write_fixture/README.md#optional-phone-width-signed-browser-proof)
-  covers two fictional accounts through loopback HTTP and disposable MongoDB.
-  The fixture API also rehearses owner-scoped grove placement over signed HTTP.
-  Browser placement over that API is not yet wired. No live account storage is connected yet.
+  the approved API. The [signed browser rehearsal](apps/server/src/student_progress_write_fixture/README.md#phone-width-signed-browser-proof)
+  covers assignments and grove placement for two fictional accounts in phone-width
+  browser contexts through loopback HTTP and disposable MongoDB. Reconnect,
+  stale-edit recovery, unchanged XP, and per-student layouts are verified by
+  [#257](https://github.com/tverderesi/forestask/pull/257). No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
 - [ ] Check whether a separately hosted legacy task store contains real records. If
