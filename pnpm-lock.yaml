@@ -245,8 +245,8 @@ importers:
         specifier: 1.5.3
         version: 1.5.3(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@tverderesi/tessellate':
-        specifier: file:./vendor/tverderesi-tessellate-0.11.0.tgz
-        version: file:apps/vite/vendor/tverderesi-tessellate-0.11.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+        specifier: file:./vendor/tverderesi-tessellate-0.14.0.tgz
+        version: file:apps/vite/vendor/tverderesi-tessellate-0.14.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24)(@ui-sdk/react@0.1.0-beta.24)(react-dom@19.3.1)(react@19.3.1)
       '@ui-sdk/core':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24
@@ -7147,6 +7147,23 @@ packages:
   /clsx@2.1.1:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
+    dev: false
+
+  /cmdk@1.1.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1):
+    resolution: {integrity: sha512-Vsv7kFaXm+ptHDMZ7izaRsP70GgrW9NBNGswt9OZaVBLlE0SNpDq8eu/VGXyF9r7M0azK3Wy7OlYXsuyYLFzHg==}
+    peerDependencies:
+      react: ^18 || ^19 || ^19.0.0-rc
+      react-dom: ^18 || ^19 || ^19.0.0-rc
+    dependencies:
+      '@radix-ui/react-compose-refs': 1.1.7(@types/react@19.3.3)(react@19.3.1)
+      '@radix-ui/react-dialog': 1.1.15(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      '@radix-ui/react-id': 1.1.6(@types/react@19.3.3)(react@19.3.1)
+      '@radix-ui/react-primitive': 2.2.3(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
     dev: false
 
   /co@4.6.0:
@@ -17095,15 +17112,22 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
     dev: false
 
-  file:apps/vite/vendor/tverderesi-tessellate-0.11.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1):
-    resolution: {integrity: sha512-X+T9nhtFxyPMp/Gt+JR/zDnZH6Q5b8WhVe5KXJE3Yqjc+VfU48vN8y4G4FV3LGhYI9UHn47h5+v8r0hOAFBoEQ==, tarball: file:apps/vite/vendor/tverderesi-tessellate-0.11.0.tgz}
-    id: file:apps/vite/vendor/tverderesi-tessellate-0.11.0.tgz
+  file:apps/vite/vendor/tverderesi-tessellate-0.14.0.tgz(@types/react-dom@19.3.0)(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24)(@ui-sdk/react@0.1.0-beta.24)(react-dom@19.3.1)(react@19.3.1):
+    resolution: {integrity: sha512-7nal/zt6I+BDaa6xkkmPzFVCyXaKhINxKyt/MAf1Dy4mREobvxEKpgvNM8xd+nQ10KGfSseA1YMYgP4C/yzB2g==, tarball: file:apps/vite/vendor/tverderesi-tessellate-0.14.0.tgz}
+    id: file:apps/vite/vendor/tverderesi-tessellate-0.14.0.tgz
     name: '@tverderesi/tessellate'
-    version: 0.11.0
+    version: 0.14.0
     engines: {node: '>=20.19.0'}
     peerDependencies:
+      '@ui-sdk/core': 0.1.0-beta.24
+      '@ui-sdk/react': 0.1.0-beta.24
       react: ^19.0.0
       react-dom: ^19.0.0
+    peerDependenciesMeta:
+      '@ui-sdk/core':
+        optional: true
+      '@ui-sdk/react':
+        optional: true
     dependencies:
       '@radix-ui/react-dialog': 1.1.15(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@radix-ui/react-dropdown-menu': 2.1.16(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
@@ -17111,6 +17135,9 @@ packages:
       '@radix-ui/react-slot': 1.5.3(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@radix-ui/react-tabs': 1.1.13(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       '@radix-ui/react-tooltip': 1.4.4(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
+      '@ui-sdk/core': 0.1.0-beta.24
+      '@ui-sdk/react': 0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24)(react-dom@19.3.1)(react@19.3.1)
+      cmdk: 1.1.1(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
