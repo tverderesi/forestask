@@ -6,7 +6,9 @@ data, or credential persistence. The public demo does not import it.
 | State | Event | Result |
 | --- | --- | --- |
 | New fixture session | Connect or reconnect | Remount the provider and read current progress |
-| Ready | Complete or reopen | Send one versioned write, then read authoritative progress and XP |
+| Ready | Complete or reopen | Send one assignment write, then read authoritative XP and earned plots |
+| Ready | Choose a tree, then a destination | Send one versioned grove move. The fixture API resolves swaps; reread progress and layout. |
+| Selected | Choose the same tree or press Escape | Clear selection without sending a write. |
 | Saving | Conflict or unavailable outcome | Clear the old view; refresh only, never auto-replay the write |
 | Loading or saving | Account changes | Cancel in-flight work and discard late results |
 | Any request | Session expires | Hide previous progress; reconnect with a new session |
@@ -31,5 +33,10 @@ The fixture transport also validates grove reads and versioned moves against
 `/student/progress/grove`. It rejects duplicate/out-of-range plots, unexpected
 fields and invalid move receipts. Grove versioning is independent of assignment
 versions; the client sends no owner or XP. Conflicts and uncertain outcomes
-are never automatically retried. This transport slice does not mount grove
-controls or connect them to the signed browser rehearsal.
+are never automatically retried. The fixture page mounts localized keyboard-accessible plot controls only after
+both reads succeed. Moving a tree cannot earn XP. Reopening an assignment can
+hide a tree without removing its saved placement; completing it again restores
+the placement. Changing accounts and expired sessions hide the complete old
+view. The opt-in signed proof uses two isolated 390px browser contexts, verifies
+reconnect, a stale write plus explicit refresh without replay, and reads the
+final per-owner layouts from disposable MongoDB.

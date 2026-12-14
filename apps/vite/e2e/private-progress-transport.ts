@@ -1,4 +1,4 @@
-import { completionRequestSchema } from "../src/features/private_progress_fixture/entities";
+import { completionRequestSchema, groveMoveSchema } from "../src/features/private_progress_fixture/entities";
 import { createFixtureProgressService } from "../src/features/private_progress_fixture/service";
 
 export type FictionalStudent = "a" | "b";
@@ -11,6 +11,8 @@ export function createLocalProgressFixture() {
   const students = { a: initial("Alice's fictional assignment"), b: initial("Bob's fictional assignment") };
   const sessions = new Map<string, FictionalStudent>();
   const path = "/student/progress/assignments";
+  const grovePath = "/student/progress/grove";
+  const groves = { a: { version: 0, plot: 0 }, b: { version: 0, plot: 0 } };
 
   // Entirely in memory. No network fallback, even for unexpected paths.
   const send: typeof fetch = async (url, options) => {
@@ -19,6 +21,25 @@ export function createLocalProgressFixture() {
     const student = authorization ? sessions.get(authorization) : undefined;
     if (!student) return Response.json({}, { status: 401 });
     const row = students[student];
+    if (String(url) === grovePath) {
+      const grove = groves[student];
+      const view = () => Response.json({
+        version: grove.version, plots: row.completedAt ? [grove.plot] : [],
+      });
+      if (options?.method === "GET") return view();
+      if (options?.method === "PATCH" && typeof options.body === "string") {
+        const command = groveMoveSchema.safeParse(JSON.parse(options.body));
+        if (!command.success || !row.completedAt || command.data.slot !== 0) {
+          return Response.json({}, { status: 400 });
+        }
+        if (command.data.expectedVersion !== grove.version) return Response.json({}, { status: 409 });
+        if (command.data.plot !== grove.plot) {
+          grove.version += 1;
+          grove.plot = command.data.plot;
+        }
+        return view();
+      }
+    }
     if (String(url) === path && options?.method === "GET") {
       return Response.json({
         assignments: [row],
