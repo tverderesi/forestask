@@ -85,6 +85,10 @@ jobs:
         run: |
           work=$(mktemp -d)
           cleanup() {
+            if [[ -n "${vite_pid:-}" ]]; then
+              kill "$vite_pid" 2>/dev/null || true
+              wait "$vite_pid" 2>/dev/null || true
+            fi
             if [[ -n "${mongo_pid:-}" ]]; then
               kill "$mongo_pid" 2>/dev/null || true
               wait "$mongo_pid" 2>/dev/null || true
@@ -116,7 +120,28 @@ jobs:
             node --import tsx src/student-progress-migration/initialize-ci-fixture.ts
           MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
             node --import tsx --test src/student-progress-migration/replica-set-rehearsal.integration.ts
-          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+          browser_dir="$work/browser"
+          npm install --prefix "$browser_dir" --no-package-lock --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
+          chromium=$(command -v google-chrome || command -v chromium)
+          vite_port=37018
+          (
+            cd apps/vite
+            exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$vite_port" --strictPort
+          ) > "$work/vite.log" 2>&1 &
+          vite_pid=$!
+          ready=false
+          for attempt in {1..30}; do
+            if ! kill -0 "$vite_pid" 2>/dev/null; then break; fi
+            if curl --fail --silent --max-time 2 "http://127.0.0.1:$vite_port/e2e/private-progress-fixture.html" > /dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then cat "$work/vite.log"; exit 1; fi
+          MIGRATION_REHEARSAL_PORT="$port" FORESTASK_VITE_FIXTURE_PORT="$vite_port" \
+            FORESTASK_BROWSER_TOOLS="$browser_dir" FORESTASK_CHROMIUM="$chromium" \
+            corepack pnpm@8.15.9 --filter forestask-server exec \
             node --import tsx --test src/student_progress_write_fixture/__tests__/signed-reconnect.integration.ts
           mkdir "$work/oidc"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 \

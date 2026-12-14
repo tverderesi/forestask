@@ -236,25 +236,27 @@ test("signed student sessions isolate progress across Mongo clients and survive 
 
       const browserConfig = browserFixtureConfig(process.env);
       if (browserConfig) {
-        await context.test("390px browser crosses signed HTTP and disposable MongoDB", async () => {
-          for (const sid of ["first", "reconnected", "switched"]) {
+        await context.test("two 390px browsers verify signed grove placement through disposable MongoDB", async () => {
+          for (const sid of ["first", "reconnected", "refreshed", "alternate"]) {
             accounts.set(`browser-alice/${sid}`, "mock-browser-account-a");
           }
           accounts.set("browser-bob/first", "mock-browser-account-b");
-          const a = ["first", "reconnected", "switched"].map((sid) => issue("browser-alice", sid));
+          const a = ["first", "reconnected", "refreshed"].map((sid) => issue("browser-alice", sid));
           const b = issue("browser-bob", "first");
           await afterReconnect.create(a[0], "same-browser-id", { ...info, title: "Alice's signed assignment" });
           await afterReconnect.create(b, "same-browser-id", { ...info, title: "Bob's signed assignment" });
           await verifyBrowserProgress(browserConfig, new URL(endpoint), {
-            a, b: [b], expired: issue("browser-alice", "reconnected", signing.privateKey, "at+jwt", -1),
+            a, b: [b], alternate: issue("browser-alice", "alternate"), expired: issue("browser-alice", "reconnected", signing.privateKey, "at+jwt", -1),
           });
           const [aliceBrowser, bobBrowser] = await Promise.all([
             afterReconnect.list(a[2]), afterReconnect.list(b),
           ]);
-          assert.equal(aliceBrowser.assignments[0].version, 3);
-          assert.equal(aliceBrowser.xp, 0);
-          assert.equal(bobBrowser.assignments[0].version, 1);
-          assert.equal(bobBrowser.xp, 0);
+          assert.equal(aliceBrowser.assignments[0].version, 4);
+          assert.equal(aliceBrowser.xp, 100);
+          assert.equal(bobBrowser.assignments[0].version, 2);
+          assert.equal(bobBrowser.xp, 100);
+          assert.deepEqual(await afterReconnect.grove.read(a[2]), { version: 2, plots: [8] });
+          assert.deepEqual(await afterReconnect.grove.read(b), { version: 0, plots: [0] });
         });
       }
       identityDown = true;
