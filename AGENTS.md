@@ -4,6 +4,7 @@
 
 - `apps/vite` is the current React/TypeScript PWA and browser-only student demo. `apps/client` is the legacy CRA frontend; preserve its existing public routes and assets until the [retirement checklist](docs/legacy-retirement.md) is met. `apps/server` contains the legacy server boundary and student-progress domain.
 - Use Node 22 and the root `pnpm-lock.yaml`; do not create per-app lockfiles. Run `corepack pnpm@8.15.9 install --frozen-lockfile` at the root. When invoking Turbo, ensure `pnpm --version` resolves to 8.15.9 in PATH as shown in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- Shared tooling lives in [packages/](packages/README.md). Keep resolution, aliases, and application-specific rules in the consuming workspace.
 - Keep migration slices aligned with the [roadmap](ROADMAP.md). Follow the generic [frontend guide](https://github.com/tverderesi/arch_docs/blob/main/frontend-architecture.md) and [backend guide](https://github.com/tverderesi/arch_docs/blob/main/backend-architecture.md) for changed features. Adopt strict TS, isolated domain rules, validated service boundaries, thin UI, and the existing package manager on the current branch. Add UI keys in English, Brazilian Portuguese and Spanish together once the feature's localization boundary exists; don't manually add mismatched catalogs.
 
 ## Checks

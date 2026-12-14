@@ -25,6 +25,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
     "@prettier/plugin-xml": "^3.4.2",
     "@tailwindcss/typography": "^0.5.20",
     "@testing-library/dom": "10.4.2",
