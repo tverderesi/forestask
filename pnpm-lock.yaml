@@ -260,8 +260,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       i18next:
-        specifier: 25.8.13
-        version: 25.8.13(typescript@5.4.3)
+        specifier: 26.3.4
+        version: 26.3.4(typescript@5.4.3)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -270,7 +270,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 16.5.0
-        version: 16.5.0(i18next@25.8.13)(react-dom@19.3.1)(react@19.3.1)(typescript@5.4.3)
+        version: 16.5.0(i18next@26.3.4)(react-dom@19.3.1)(react@19.3.1)(typescript@5.4.3)
       tailwind-merge:
         specifier: ^2.2.2
         version: 2.2.2
@@ -9437,15 +9437,14 @@ packages:
     engines: {node: '>=10.17.0'}
     dev: false
 
-  /i18next@25.8.13(typescript@5.4.3):
-    resolution: {integrity: sha512-E0vzjBY1yM+nsFrtgkjLhST2NBkirkvOVoQa0MSldhsuZ3jUge7ZNpuwG0Cfc74zwo5ZwRzg3uOgT+McBn32iA==}
+  /i18next@26.3.4(typescript@5.4.3):
+    resolution: {integrity: sha512-pa7m0d7pBDqGHZxljT+WPFeyFgQ7P7SciPPo1tTqYuO0z4sqADYhwnBESmmGp/wEof1inwdls/k8ZgTg8rxFHA==}
     peerDependencies:
-      typescript: ^5
+      typescript: ^5 || ^6
     peerDependenciesMeta:
       typescript:
         optional: true
     dependencies:
-      '@babel/runtime': 7.29.17
       typescript: 5.4.3
     dev: false
 
@@ -13293,7 +13292,7 @@ packages:
       react: 18.2.0
     dev: false
 
-  /react-i18next@16.5.0(i18next@25.8.13)(react-dom@19.3.1)(react@19.3.1)(typescript@5.4.3):
+  /react-i18next@16.5.0(i18next@26.3.4)(react-dom@19.3.1)(react@19.3.1)(typescript@5.4.3):
     resolution: {integrity: sha512-IMpPTyCTKxEj8klCrLKUTIUa8uYTd851+jcu2fJuUB9Agkk9Qq8asw4omyeHVnOXHrLgQJGTm5zTvn8HpaPiqw==}
     peerDependencies:
       i18next: '>= 25.6.2'
@@ -13311,7 +13310,7 @@ packages:
     dependencies:
       '@babel/runtime': 7.29.17
       html-parse-stringify: 3.1.0
-      i18next: 25.8.13(typescript@5.4.3)
+      i18next: 26.3.4(typescript@5.4.3)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       typescript: 5.4.3
