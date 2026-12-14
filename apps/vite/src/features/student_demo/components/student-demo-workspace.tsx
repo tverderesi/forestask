@@ -1,3 +1,4 @@
+import { Checkbox } from "@tverderesi/tessellate/checkbox";
 import { useRef, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
@@ -98,8 +99,7 @@ export function StudentDemoWorkspace({ Grove }: { Grove: ComponentType<{ count: 
                 {shown.map((task) => (
                   <li key={task.id} className="student-assignment-card rounded-2xl p-3 sm:p-4" data-completed={task.completed}>
                     <label className="flex cursor-pointer flex-wrap items-center gap-2">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         className="student-assignment-check checkbox checkbox-primary checkbox-sm"
                         checked={task.completed}
                         ref={(checkbox) => {

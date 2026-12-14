@@ -1,3 +1,4 @@
+import { Input } from "@tverderesi/tessellate/input";
 import { Field } from "@tverderesi/tessellate/field";
 import { useTranslation } from "react-i18next";
 import { useEnrollmentContext } from "../context";
@@ -17,7 +18,7 @@ export function ProfileField() {
       describedBy={invalid ? "enrollment-error" : undefined}
       invalid={invalid}
       renderControl={(controlProps) => (
-        <input
+        <Input
           {...controlProps}
           className="input input-bordered w-full"
           autoComplete="off"

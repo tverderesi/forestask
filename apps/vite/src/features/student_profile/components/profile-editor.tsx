@@ -1,3 +1,4 @@
+import { Input } from "@tverderesi/tessellate/input";
 import { Field } from "@tverderesi/tessellate/field";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
@@ -33,7 +34,7 @@ export function ProfileEditor({ signOut }: { signOut: () => void }) {
           className="grid [&>label]:pb-1"
           label={t("profileFirstName")}
           renderControl={(control) => (
-            <input {...control} className="input input-bordered min-w-0" value={state.draft.firstName} maxLength={60}
+            <Input {...control} className="input input-bordered min-w-0" value={state.draft.firstName} maxLength={60}
               onChange={(event) => change("firstName", event.currentTarget.value)} />
           )}
         />
@@ -41,7 +42,7 @@ export function ProfileEditor({ signOut }: { signOut: () => void }) {
           className="grid [&>label]:pb-1"
           label={t("profileLastName")}
           renderControl={(control) => (
-            <input {...control} className="input input-bordered min-w-0" value={state.draft.lastName} maxLength={60}
+            <Input {...control} className="input input-bordered min-w-0" value={state.draft.lastName} maxLength={60}
               onChange={(event) => change("lastName", event.currentTarget.value)} />
           )}
         />
@@ -49,7 +50,7 @@ export function ProfileEditor({ signOut }: { signOut: () => void }) {
           <legend>{t("enrollmentAvatarLegend")}</legend>
           {avatarSchema.options.map((avatar) => (
             <label className="flex items-center gap-2" key={avatar}>
-              <input type="radio" name="profile-avatar" className="radio radio-primary"
+              <Input type="radio" name="profile-avatar" className="radio radio-primary"
                 checked={state.draft.avatar === avatar} onChange={() => change("avatar", avatar)} />
               {t(avatars[avatar])}
             </label>
