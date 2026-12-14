@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
+import { Button as SharedButton } from "@tverderesi/tessellate/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +48,14 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, intent, size, width, shape, animation, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ intent, size, width, shape, animation }), className)} ref={ref} {...props} />;
+  ({ className, intent, size, width, shape, animation, asChild = false, type, ...props }, ref) => {
+    const classes = cn(buttonVariants({ intent, size, width, shape, animation }), className);
+    if (asChild) {
+      return <Slot className={classes} ref={ref} type={type} {...props} />;
+    }
+
+    // Preserve the app's native default, even though the shared default is "button".
+    return <SharedButton className={classes} ref={ref} type={type ?? "submit"} {...props} />;
   }
 );
 Button.displayName = "Button";
