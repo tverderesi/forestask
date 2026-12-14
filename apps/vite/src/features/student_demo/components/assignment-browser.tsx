@@ -1,3 +1,5 @@
+import { Disclosure } from "@tverderesi/trellis/disclosure";
+import { Select } from "@tverderesi/trellis/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { useStudentDemo } from "../context";
@@ -24,49 +26,52 @@ export function AssignmentBrowserControls() {
   const availableSubjects = query.subject && !subjects.includes(query.subject) ? [query.subject, ...subjects] : subjects;
 
   return (
-    <details className="group mb-4 rounded-lg border border-base-300 p-2">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 font-medium">{t("demoSortAndFilter")}<span aria-hidden="true" className="group-open:rotate-180">⌄</span></summary>
+    <Disclosure
+      className="group mb-4 rounded-lg border border-base-300 p-2"
+      summary={<>{t("demoSortAndFilter")}<span aria-hidden="true" className="group-open:rotate-180">⌄</span></>}
+      summaryProps={{ className: "flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 font-medium" }}
+    >
       <div className="grid grid-cols-1 gap-2 px-2 pb-2 sm:grid-cols-2">
         <label className="grid min-w-0 gap-1 text-sm">
           {t("demoSort")}
-          <select className="select select-bordered min-h-11 w-full min-w-0" value={query.sort} onChange={(e) => {
+          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.sort} onChange={(e) => {
             const value = assignmentSorts.find((option) => option === e.currentTarget.value);
             if (value) changeQuery("sort", value);
           }}>
             {assignmentSorts.map((sort) => <option key={sort} value={sort}>{t(sortLabels[sort])}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           {t("demoFilterSubject")}
-          <select className="select select-bordered min-h-11 w-full min-w-0" value={query.subject} onChange={(e) => changeQuery("subject", e.currentTarget.value)}>
+          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.subject} onChange={(e) => changeQuery("subject", e.currentTarget.value)}>
             <option value="">{t("demoFilterAnySubject")}</option>
             {availableSubjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           {t("demoFilterActivity")}
-          <select className="select select-bordered min-h-11 w-full min-w-0" value={query.activity} onChange={(e) => {
+          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.activity} onChange={(e) => {
             const value = activityTypes.find((option) => option === e.currentTarget.value);
             changeQuery("activity", value ?? "");
           }}>
             <option value="">{t("demoFilterAnyActivity")}</option>
             {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="grid min-w-0 gap-1 text-sm">
           {t("demoFilterDeadline")}
-          <select className="select select-bordered min-h-11 w-full min-w-0" value={query.deadline} onChange={(e) => {
+          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.deadline} onChange={(e) => {
             const value = deadlineFilters.find((option) => option === e.currentTarget.value);
             if (value) changeQuery("deadline", value);
           }}>
             {deadlineFilters.map((deadline) => <option key={deadline} value={deadline}>{t(deadlineLabels[deadline])}</option>)}
-          </select>
+          </Select>
         </label>
         {(query.status !== "All" || query.subject || query.activity || query.deadline !== "any") && (
           <Button type="button" intent="outline" size="sm" className="min-h-11 sm:col-span-2" onClick={clearFilters}>{t("demoFilterClear")}</Button>
         )}
       </div>
-    </details>
+    </Disclosure>
   );
 }
 

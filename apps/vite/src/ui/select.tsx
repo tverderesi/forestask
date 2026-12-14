@@ -1,11 +1,11 @@
 import { VariantProps, cva } from "class-variance-authority";
 
-import { SelectHTMLAttributes } from "react";
+import { Select as SharedSelect, type SelectProps as SharedSelectProps } from "@tverderesi/trellis/select";
 import { cn } from "@/lib/utils";
 
 export interface SelectProps
   extends VariantProps<typeof selectVariants>,
-    SelectHTMLAttributes<HTMLSelectElement> {}
+    SharedSelectProps {}
 
 const selectVariants = cva("select", {
   variants: {
@@ -44,11 +44,11 @@ export const Select = ({
   ...props
 }: SelectProps) => {
   return (
-    <select
+    <SharedSelect
       className={cn(selectVariants({ intent, dimension, border }), className)}
       {...props}
     >
       {children}
-    </select>
+    </SharedSelect>
   );
 };

@@ -1,3 +1,4 @@
+import { Select } from "@tverderesi/trellis/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { activityLabels } from "./activity-labels";
@@ -42,10 +43,10 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
       </div>
       <label className="grid gap-1">
         {t("demoActivity")}
-        <select name="activity" className="select select-bordered w-full" defaultValue={existing?.activity ?? ""}>
+        <Select name="activity" className="select select-bordered w-full" defaultValue={existing?.activity ?? ""}>
           <option value="">{t("demoActivityNone")}</option>
           {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
-        </select>
+        </Select>
       </label>
       <label className="grid gap-1">
         {t("demoInstructionsOptional")}
