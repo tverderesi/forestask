@@ -1,5 +1,6 @@
 import { Disclosure } from "@tverderesi/tessellate/disclosure";
-import { Select } from "@tverderesi/tessellate/select";
+import { Field } from "@tverderesi/tessellate/field";
+import { Select, type SelectProps } from "@tverderesi/tessellate/select";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui/button";
 import { useStudentDemo } from "../context";
@@ -20,6 +21,16 @@ const deadlineLabels = {
   undated: "demoFilterUndated",
 } as const;
 
+function FilterSelect({ label, ...props }: { label: string } & Pick<SelectProps, "children" | "onChange" | "value">) {
+  return (
+    <Field
+      className="grid min-w-0 text-sm [&>label]:pb-1"
+      label={label}
+      renderControl={(control) => <Select {...control} {...props} className="select select-bordered min-h-11 w-full min-w-0" />}
+    />
+  );
+}
+
 export function AssignmentBrowserControls() {
   const { t } = useTranslation();
   const { query, subjects, changeQuery, clearFilters } = useStudentDemo();
@@ -32,41 +43,29 @@ export function AssignmentBrowserControls() {
       summaryProps={{ className: "flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2 font-medium" }}
     >
       <div className="grid grid-cols-1 gap-2 px-2 pb-2 sm:grid-cols-2">
-        <label className="grid min-w-0 gap-1 text-sm">
-          {t("demoSort")}
-          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.sort} onChange={(e) => {
-            const value = assignmentSorts.find((option) => option === e.currentTarget.value);
-            if (value) changeQuery("sort", value);
-          }}>
-            {assignmentSorts.map((sort) => <option key={sort} value={sort}>{t(sortLabels[sort])}</option>)}
-          </Select>
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm">
-          {t("demoFilterSubject")}
-          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.subject} onChange={(e) => changeQuery("subject", e.currentTarget.value)}>
-            <option value="">{t("demoFilterAnySubject")}</option>
-            {availableSubjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
-          </Select>
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm">
-          {t("demoFilterActivity")}
-          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.activity} onChange={(e) => {
-            const value = activityTypes.find((option) => option === e.currentTarget.value);
-            changeQuery("activity", value ?? "");
-          }}>
-            <option value="">{t("demoFilterAnyActivity")}</option>
-            {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
-          </Select>
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm">
-          {t("demoFilterDeadline")}
-          <Select className="select select-bordered min-h-11 w-full min-w-0" value={query.deadline} onChange={(e) => {
-            const value = deadlineFilters.find((option) => option === e.currentTarget.value);
-            if (value) changeQuery("deadline", value);
-          }}>
-            {deadlineFilters.map((deadline) => <option key={deadline} value={deadline}>{t(deadlineLabels[deadline])}</option>)}
-          </Select>
-        </label>
+        <FilterSelect label={t("demoSort")} value={query.sort} onChange={(e) => {
+          const value = assignmentSorts.find((option) => option === e.currentTarget.value);
+          if (value) changeQuery("sort", value);
+        }}>
+          {assignmentSorts.map((sort) => <option key={sort} value={sort}>{t(sortLabels[sort])}</option>)}
+        </FilterSelect>
+        <FilterSelect label={t("demoFilterSubject")} value={query.subject} onChange={(e) => changeQuery("subject", e.currentTarget.value)}>
+          <option value="">{t("demoFilterAnySubject")}</option>
+          {availableSubjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+        </FilterSelect>
+        <FilterSelect label={t("demoFilterActivity")} value={query.activity} onChange={(e) => {
+          const value = activityTypes.find((option) => option === e.currentTarget.value);
+          changeQuery("activity", value ?? "");
+        }}>
+          <option value="">{t("demoFilterAnyActivity")}</option>
+          {activityTypes.map((activity) => <option key={activity} value={activity}>{t(activityLabels[activity])}</option>)}
+        </FilterSelect>
+        <FilterSelect label={t("demoFilterDeadline")} value={query.deadline} onChange={(e) => {
+          const value = deadlineFilters.find((option) => option === e.currentTarget.value);
+          if (value) changeQuery("deadline", value);
+        }}>
+          {deadlineFilters.map((deadline) => <option key={deadline} value={deadline}>{t(deadlineLabels[deadline])}</option>)}
+        </FilterSelect>
         {(query.status !== "All" || query.subject || query.activity || query.deadline !== "any") && (
           <Button type="button" intent="outline" size="sm" className="min-h-11 sm:col-span-2" onClick={clearFilters}>{t("demoFilterClear")}</Button>
         )}
