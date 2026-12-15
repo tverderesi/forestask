@@ -162,6 +162,53 @@ test("two OIDC fixture sessions sign in with PKCE, reach only their own progress
   await assert.rejects(read(bSession.accessToken), { code: "FORBIDDEN" });
 });
 
+test("a still-valid OIDC token cannot read assignments after server-side student access is removed", async (t) => {
+  const f = await fixture(t);
+  const login = await f.describe();
+  const alex = login.newSession();
+  const a = await alex.finish(await f.authorize(alex.begin()));
+  f.select("sam");
+  const sam = login.newSession();
+  const b = await sam.finish(await f.authorize(sam.begin()));
+
+  let alexRole = "student";
+  let alexMembershipActive = true;
+  const ownerReads: string[] = [];
+  const resolveStudent = createStudentIdentityBoundary({
+    issuer: f.options.issuer, audience, nowMs: f.options.now,
+    verifySignedAccessToken: async (token) => login.verifySignedAccessToken(token),
+    readSessionMembership: async ({ subject, sessionId }) => {
+      const person = f.active.get(sessionId);
+      if (!person || subject !== person) return null;
+      return {
+        accountId: people[person].accountId,
+        role: person === "alex" ? alexRole : "student",
+        membershipActive: person !== "alex" || alexMembershipActive,
+        sessionActive: true,
+      };
+    },
+  });
+  const read = createReadStudentProgress({
+    resolveStudent,
+    readAssignmentsByOwner: async (id) => {
+      ownerReads.push(id);
+      return [alexCard, samCard].filter((card) => card.ownerId === id);
+    },
+  });
+
+  assert.equal((await read(a.accessToken)).assignments[0]?.title, "Alex fixture assignment");
+  alexRole = "teacher";
+  assert.ok(await login.verifySignedAccessToken(a.accessToken));
+  await assert.rejects(read(a.accessToken), { code: "FORBIDDEN" });
+  alexRole = "admin";
+  await assert.rejects(read(a.accessToken), { code: "FORBIDDEN" });
+  alexRole = "student";
+  alexMembershipActive = false;
+  await assert.rejects(read(a.accessToken), { code: "FORBIDDEN" });
+  assert.equal((await read(b.accessToken)).assignments[0]?.title, "Sam fixture assignment");
+  assert.deepEqual(ownerReads, ["fixture-alex", "fixture-sam"]);
+});
+
 test("state is tied to its browser attempt and exchanged only once", async (t) => {
   const f = await fixture(t);
   const browser = (await f.describe()).newSession();
