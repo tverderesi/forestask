@@ -50,6 +50,7 @@ test("signed student sessions isolate progress across Mongo clients and survive 
         key, { algorithm: "RS256", header: { alg: "RS256", typ } });
     };
     let identityDown = false;
+    let aliceAccess = { role: "student", membershipActive: true };
     const resolveStudent = createStudentIdentityBoundary({
       issuer, audience,
       // Test fixture only: verify generated signatures with the installed
@@ -65,7 +66,9 @@ test("signed student sessions isolate progress across Mongo clients and survive 
       async readSessionMembership({ issuer: sessionIssuer, subject, sessionId }) {
         if (identityDown) throw new Error("fixture service outage");
         const accountId = sessionIssuer === issuer ? accounts.get(`${subject}/${sessionId}`) : undefined;
-        return accountId ? { accountId, role: "student", sessionActive: true, membershipActive: true } : null;
+        if (!accountId) return null;
+        const access = subject === "alice" ? aliceAccess : { role: "student", membershipActive: true };
+        return { accountId, sessionActive: true, ...access };
       },
     });
     const laptop = await createFixtureMongoStore(db, { resolveStudent });
@@ -216,6 +219,29 @@ test("signed student sessions isolate progress across Mongo clients and survive 
         assert.equal(fromPhone.version, 1);
         assert.equal(fromPhone.plots[0], 0);
         assert.ok(fromPhone.plots[1] === 7 || fromPhone.plots[1] === 8);
+        const aliceBefore = await request(200, alicePhone);
+        const bobBefore = await request(200, bobPhone);
+        const bobGroveBefore = await request(200, bobPhone, "GET", grove);
+        const signedClaims = jwt.verify(alicePhone, signing.publicKey, { algorithms: ["RS256"], complete: true });
+        assert.equal(signedClaims.header.typ, "at+jwt");
+        for (const access of [
+          { role: "teacher", membershipActive: true },
+          { role: "admin", membershipActive: true },
+          { role: "student", membershipActive: false },
+        ]) {
+          aliceAccess = access;
+          assert.deepEqual(await request(401, alicePhone, "PATCH", grove, {
+            expectedVersion: fromPhone.version, slot: 1, plot: 6,
+          }), { code: "UNAUTHENTICATED" });
+          assert.deepEqual(await request(401, alicePhone, "PATCH", "/third-for-grove", {
+            expectedVersion: 2, type: "setCompleted", completed: false,
+          }), { code: "UNAUTHENTICATED" });
+          assert.deepEqual(await request(200, bobPhone), bobBefore);
+          assert.deepEqual(await request(200, bobPhone, "GET", grove), bobGroveBefore);
+        }
+        aliceAccess = { role: "student", membershipActive: true };
+        assert.deepEqual(await request(200, alicePhone), aliceBefore);
+        assert.deepEqual(await request(200, alicePhone, "GET", grove), fromPhone);
         const savedPlot = fromPhone.plots[1];
         assert.deepEqual(await patch(aliceLaptop, 1, 1, savedPlot), fromPhone);
         assert.deepEqual(await request(409, alicePhone, "PATCH", grove, { expectedVersion: 0, slot: 1, plot: 6 }),

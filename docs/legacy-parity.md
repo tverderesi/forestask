@@ -45,3 +45,17 @@ accounts. Do not reconnect the retired API, inspect a legacy export, use
 existing school membership, or cut over live traffic until each scope is
 reviewed. The [retention rehearsal](../apps/server/src/student_progress_retention/README.md)
 reports counts only and does not enable a purge or real recovery procedure.
+
+
+### Identity pilot acceptance (#241)
+
+| Boundary | Verified with fictional accounts | Required before a hosted pilot |
+| --- | --- | --- |
+| Sign-in and session | The [OIDC rehearsal](../apps/server/src/student_oidc_fixture/README.md) covers a fresh session, callback replay, token expiry and revocation. | Choose an approved OIDC issuer and test tenant (Keycloak is a candidate, not a selection). Verify the actual callback, issuer, audience, token signing, sign-out and expiry on that tenant using synthetic identities. |
+| Enrollment and roles | [#259](https://github.com/tverderesi/forestask/pull/259) denies assignment reads immediately after server-side role or enrollment changes, even with a valid token. The [signed HTTP regression](../apps/server/src/student_progress_write_fixture/__tests__/signed-reconnect.integration.ts) checks denied assignment and grove edits leave both students' saved records unchanged. | Approve how the server maps issuer/subject to an internal account and who may enroll, revoke, or grant roles. Verify signed-out, expired, deactivated, wrong-role, and cross-account cases; sign-in alone must not grant access. |
+| Storage and recovery | [#257](https://github.com/tverderesi/forestask/pull/257) shows reconnect, stale-edit rejection, distinct accounts, and consistent XP and grove placement through disposable MongoDB. | Approve a separate pilot datastore, least-privilege access, retention and backup/restore owners. A dedicated MongoDB replica set is the candidate based on the fixture, not an authorization to reuse the legacy database. Recheck owner isolation and rollback there with synthetic records before inviting anyone. |
+
+A hosted synthetic pilot and any later real-student pilot are separate
+approvals. The public demo remains browser-local, and the legacy app stays
+separate. The teacher/admin entry proof is [#242](https://github.com/tverderesi/forestask/issues/242);
+neither this matrix nor the signed student tests prove privileged-route parity.
