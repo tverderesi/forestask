@@ -23,7 +23,7 @@ type SessionMembership = Readonly<{
   membershipActive: boolean;
 }>;
 
-type StudentIdentityDependencies = Readonly<{
+type IdentityDependencies = Readonly<{
   issuer: string;
   audience: string;
   /**
@@ -95,9 +95,13 @@ function readClaims(
   return { key: Object.freeze({ issuer, subject: sub, sessionId: sid }), expiresAt: exp };
 }
 
-export function createStudentIdentityBoundary(dependencies: StudentIdentityDependencies) {
+type SessionRole = "student" | "teacher" | "admin";
+
+/** Resolve a fresh server-owned membership for one exact permitted role. */
+export function createVerifiedRoleMembershipBoundary(dependencies: IdentityDependencies, role: SessionRole) {
   const { issuer, audience, verifySignedAccessToken, readSessionMembership, nowMs = Date.now } = dependencies;
-  if (!isIssuer(issuer) || !isIdentifier(audience) ||
+  if ((role !== "student" && role !== "teacher" && role !== "admin") ||
+      !isIssuer(issuer) || !isIdentifier(audience) ||
       typeof verifySignedAccessToken !== "function" || typeof readSessionMembership !== "function" ||
       typeof nowMs !== "function") {
     throw new TypeError("Invalid student identity configuration.");
@@ -109,7 +113,7 @@ export function createStudentIdentityBoundary(dependencies: StudentIdentityDepen
     return now;
   }
 
-  return async function resolveStudent(accessToken: unknown): Promise<StudentPrincipal | null> {
+  return async function resolveRoleMember(accessToken: unknown): Promise<{ readonly accountId: string } | null> {
     if (typeof accessToken !== "string" || !accessToken || accessToken.length > maximumTokenLength ||
         /\s|[\x00-\x1f\x7f]/u.test(accessToken)) {
       return null;
@@ -119,23 +123,31 @@ export function createStudentIdentityBoundary(dependencies: StudentIdentityDepen
       const claims = readClaims(await verifySignedAccessToken(accessToken), issuer, audience, currentTimestamp());
       if (!claims) return null;
       const membership = await readSessionMembership(claims.key);
-      if (!membership || membership.role !== "student" || membership.sessionActive !== true ||
+      if (!membership || membership.role !== role || membership.sessionActive !== true ||
           membership.membershipActive !== true || !isIdentifier(membership.accountId) ||
           claims.expiresAt <= currentTimestamp()) {
         return null;
       }
 
-      const principal = Object.freeze({
-        accountId: membership.accountId,
-        role: "student" as const,
-        [studentPrincipal]: true as const,
-      });
-      issuedPrincipals.add(principal);
-      return principal;
+      return Object.freeze({ accountId: membership.accountId });
     } catch {
-      // A caller must distinguish an outage (e.g. 503) from an invalid token. Do
-      // not reveal adapter errors, tokens, key configuration, or identifiers.
+      // Keep failures distinct for delivery policy without leaking adapter details.
       throw new StudentIdentityUnavailableError();
     }
+  };
+}
+
+export function createStudentIdentityBoundary(dependencies: IdentityDependencies) {
+  const resolveMembership = createVerifiedRoleMembershipBoundary(dependencies, "student");
+  return async (accessToken: unknown): Promise<StudentPrincipal | null> => {
+    const membership = await resolveMembership(accessToken);
+    if (!membership) return null;
+    const principal = Object.freeze({
+      accountId: membership.accountId,
+      role: "student" as const,
+      [studentPrincipal]: true as const,
+    });
+    issuedPrincipals.add(principal);
+    return principal;
   };
 }

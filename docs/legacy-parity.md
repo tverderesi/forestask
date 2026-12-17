@@ -57,5 +57,7 @@ reports counts only and does not enable a purge or real recovery procedure.
 
 A hosted synthetic pilot and any later real-student pilot are separate
 approvals. The public demo remains browser-local, and the legacy app stays
-separate. The teacher/admin entry proof is [#242](https://github.com/tverderesi/forestask/issues/242);
+separate. The teacher/admin entry proof in [#242](https://github.com/tverderesi/forestask/issues/242)
+has a [signed direct-entry rehearsal](../apps/server/src/staff_entry_fixture/README.md),
+not a deployed staff UI;
 neither this matrix nor the signed student tests prove privileged-route parity.
