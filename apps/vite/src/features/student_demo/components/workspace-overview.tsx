@@ -20,6 +20,7 @@ export function WorkspaceOverview() {
       </section>
       <nav aria-label={t("demoSections")} className="student-meadow-nav mb-5 flex w-fit flex-wrap gap-x-5 rounded-2xl px-4">
         <a href="#tasks-title" className="link inline-flex min-h-11 items-center">{t("demoAssignments")}</a>
+        <a href="#demo-add-assignment" className="link inline-flex min-h-11 items-center">{t("demoAddForm")}</a>
         <a href="#grove-title" className="link inline-flex min-h-11 items-center">{t("demoForest")}</a>
         <a href="#deadlines-title" className="link inline-flex min-h-11 items-center">{t("demoJump")}</a>
       </nav>

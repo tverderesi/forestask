@@ -21,10 +21,16 @@ export function AssignmentForm({ existing }: { existing?: Task }) {
 
   return (
     <form
-      aria-label={t(existing ? "demoEditForm" : "demoAddForm")}
+      aria-label={existing ? t("demoEditForm") : undefined}
+      aria-labelledby={existing ? undefined : "demo-add-assignment"}
       onSubmit={(event) => submitForm(event, mode, existing?.id)}
       className="grid gap-3"
     >
+      {!existing && (
+        <h3 id="demo-add-assignment" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">
+          {t("demoAddForm")}
+        </h3>
+      )}
       <Field
         className={fieldClassName}
         label={t("demoName")}

@@ -46,6 +46,10 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 
 ## Verify
 
+On a narrow screen, activate **Add an assignment** in the demo navigation.
+Focus moves to the form heading, then Tab reaches the name field. The jump
+never changes assignments, filters or earned XP.
+
 Run `corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2`.
 Use six disposable cards, navigate to page two, apply a status or detail
 filter, and verify the result resets to page one without changing saved cards

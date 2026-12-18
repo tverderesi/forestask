@@ -103,6 +103,17 @@ describe("legacy forest migration", () => {
     expect(nav.getByRole("link", { name: "Your forest" })).toHaveAttribute("href", "#grove-title");
   });
 
+  it("links directly to the focusable add-assignment heading", () => {
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const nav = within(screen.getByRole("navigation", { name: "Student demo sections" }));
+    const link = nav.getByRole("link", { name: "Add an assignment" });
+    const form = within(screen.getByRole("form", { name: "Add an assignment" }));
+    const heading = form.getByRole("heading", { name: "Add an assignment" });
+    expect(link).toHaveAttribute("href", `#${heading.id}`);
+    expect(heading.id).not.toBe("");
+    expect(heading).toHaveAttribute("tabindex", "-1");
+  });
+
   it("associates each assignment form with its own fields and error", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
