@@ -301,6 +301,37 @@ describe("legacy forest migration", () => {
     expect(deadlinesFor(tasks, today).upcoming.map(({ id }) => id)).toEqual(["today", "earlier", "later"]);
   });
 
+  it("opens a deadline on its assignment page without changing progress or saved tasks", async () => {
+    const fixtures = Array.from({ length: 7 }, (_, n) => ({
+      id: String(n), title: `Task ${n}`, subject: n < 6 ? "Math" : "English",
+      due: n < 5 ? "" : `2099-06-0${n}`, completed: false, xp: 100,
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(fixtures));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    const deadlines = within(screen.getByRole("region", { name: "Deadlines" }));
+    await user.click(tasks.getByText("Sort and filter"));
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "title");
+    await user.selectOptions(tasks.getByLabelText("Subject filter"), "Math");
+
+    const visibleUnderFilters = deadlines.getByRole("button", { name: "Show assignment: Task 5" });
+    visibleUnderFilters.focus();
+    await user.keyboard("{Enter}");
+    expect(tasks.getByRole("checkbox", { name: "Task 5" })).toHaveFocus();
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("Math");
+
+    await user.click(deadlines.getByRole("button", { name: "Show assignment: Task 6" }));
+    expect(tasks.getByRole("checkbox", { name: "Task 6" })).toHaveFocus();
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("");
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+    expect(tasks.getByRole("checkbox", { name: "Task 6" })).not.toBeChecked();
+    expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
+  });
+
   it("treats repeating undo as a no-op and doesn't revert later additions", () => {
     const task = { id: "a", title: "Read", subject: "", due: "", xp: 100, completed: true };
     const other = { ...task, id: "b", title: "Write" };

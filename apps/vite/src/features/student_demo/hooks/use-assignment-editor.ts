@@ -45,10 +45,14 @@ export function useAssignmentEditor() {
   const nextAssignment = model.deadlines.overdue[0] ?? model.deadlines.upcoming[0]
     ?? model.tasks.find((task) => !task.completed);
 
-  function showNextAssignment() {
-    if (!nextAssignment || !browser.revealAssignment(nextAssignment.id, model.tasks, true)) return;
+  function showAssignment(id: string) {
+    if (!browser.revealAssignment(id, model.tasks, true)) return;
     setEditing(null);
-    setFocusRequest({ id: nextAssignment.id });
+    setFocusRequest({ id });
+  }
+
+  function showNextAssignment() {
+    if (nextAssignment) showAssignment(nextAssignment.id);
   }
 
   function setFormError(mode: EditorMode, error: boolean) {
@@ -172,7 +176,7 @@ export function useAssignmentEditor() {
     query: browser.query, subjects: browser.subjects, changeQuery, clearFilters,
     hasAssignments: model.tasks.length > 0,
     page: browser.page, pageCount: browser.pageCount, selectPage,
-    assignmentChecks, nextAssignment, showNextAssignment, reward, groveProgress: groveProgressFor(model.xp),
+    assignmentChecks, nextAssignment, showAssignment, showNextAssignment, reward, groveProgress: groveProgressFor(model.xp),
     xp: model.xp, trees: model.trees, today: model.today, deadlines: model.deadlines,
   };
 }
