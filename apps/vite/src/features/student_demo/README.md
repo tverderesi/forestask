@@ -30,7 +30,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Loaded | Add, edit, complete, reopen, delete or undo an assignment | Loaded | The reducer updates memory; the assignment hook attempts one storage write per committed task-list change. |
 | Loaded | Complete an open card and cross one or more XP thresholds | Reward shown | The editor announces newly earned trees; the grove meter targets the next threshold. Visiting the grove is optional and focuses its heading. |
 | Reward shown | Reopen, delete, undo deletion, or complete another card without reaching a threshold | Loaded | Clear the temporary reward. Derive the grove and meter from the current full task list. |
-| Browsing | Show the next assignment | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
+| Browsing | Open a card from Next assignment or Deadlines | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
 | Browsing | Add, delete, edit or undo changes the results | Valid page | Add reveals the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
@@ -48,7 +48,10 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 
 On a narrow screen, activate **Add an assignment** in the demo navigation.
 Focus moves to the form heading, then Tab reaches the name field. The jump
-never changes assignments, filters or earned XP.
+never changes assignments, filters or earned XP. In Deadlines, activate a title
+that is on another assignment page. The demo reveals and focuses that card's
+checkbox without completing it, keeps the sort, and clears filters only if
+they hide the card. This does not write task data or award XP.
 
 Run `corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2`.
 Use six disposable cards, navigate to page two, apply a status or detail

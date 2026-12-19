@@ -4,6 +4,7 @@
   "deadlineNoneOverdue": "Nothing overdue.",
   "deadlineNoneUpcoming": "Nothing upcoming.",
   "deadlineOverdue": "Overdue",
+  "deadlineShowAssignment": "Show assignment: {{title}}",
   "deadlineSummary": "Open assignments with a deadline, soonest first.",
   "deadlineToday": "Today",
   "deadlineUpcoming": "Upcoming",

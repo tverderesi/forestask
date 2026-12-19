@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "@/ui/button";
 import { formatDeadline } from "./deadline-display";
 import type { Task } from "../entities/assignment";
 import { useStudentDemo } from "../context";
@@ -10,6 +11,7 @@ const groupText = {
 
 function DeadlinesList({ group, tasks, today }: { group: keyof typeof groupText; tasks: Task[]; today: string }) {
   const { t, i18n } = useTranslation();
+  const { showAssignment } = useStudentDemo();
   const label = t(groupText[group].label);
   const locale = i18n.resolvedLanguage ?? "en";
 
@@ -22,8 +24,12 @@ function DeadlinesList({ group, tasks, today }: { group: keyof typeof groupText;
         <ul aria-label={label} className="space-y-2">
           {tasks.map(({ id, title, subject, due }) => (
             <li key={id} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-base-100 px-3 py-2">
-              <div className="min-w-0 break-words">
-                <span className="font-medium">{title}</span>
+              <div className="min-w-0 max-w-full break-words">
+                <Button type="button" intent="link" size="sm"
+                  className="min-h-11 h-auto max-w-full whitespace-normal px-0 py-2 text-left font-semibold underline"
+                  aria-label={t("deadlineShowAssignment", { title })}
+                  onClick={() => showAssignment(id)}
+                ><span className="min-w-0 [overflow-wrap:anywhere]">{title}</span></Button>
                 {subject && <span className="block text-sm">{subject}</span>}
               </div>
               <time className="whitespace-nowrap text-sm" dateTime={due}>

@@ -4,6 +4,7 @@
   "deadlineNoneOverdue": "Nada em atraso.",
   "deadlineNoneUpcoming": "Nenhum prazo próximo.",
   "deadlineOverdue": "Em atraso",
+  "deadlineShowAssignment": "Mostrar atividade: {{title}}",
   "deadlineSummary": "Tarefas pendentes com prazo, da mais próxima para a mais distante.",
   "deadlineToday": "Hoje",
   "deadlineUpcoming": "Próximos prazos",

@@ -4,6 +4,7 @@
   "deadlineNoneOverdue": "No hay tareas atrasadas.",
   "deadlineNoneUpcoming": "No hay plazos próximos.",
   "deadlineOverdue": "Atrasadas",
+  "deadlineShowAssignment": "Mostrar tarea: {{title}}",
   "deadlineSummary": "Tareas pendientes con fecha límite, de la más próxima a la más lejana.",
   "deadlineToday": "Hoy",
   "deadlineUpcoming": "Próximos plazos",
