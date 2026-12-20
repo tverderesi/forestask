@@ -12,7 +12,7 @@ export function useAssignmentEditor() {
   const browser = useAssignmentBrowser(model.tasks, model.today);
   const { filter } = browser;
   const { dispatch, lastDeleted } = model;
-  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string | null } | null>(null);
   const assignmentChecks = useRef(new Map<string, HTMLInputElement>());
   const [reward, setReward] = useState<{ trees: number } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -36,7 +36,8 @@ export function useAssignmentEditor() {
 
   useEffect(() => {
     if (!focusRequest) return;
-    const element = assignmentChecks.current.get(focusRequest.id) ?? assignmentsTitle.current;
+    const target = focusRequest.id ? assignmentChecks.current.get(focusRequest.id) : undefined;
+    const element = target ?? assignmentsTitle.current;
     element?.focus({ preventScroll: true });
     element?.scrollIntoView?.({ block: "center" });
     setFocusRequest(null);
@@ -110,7 +111,12 @@ export function useAssignmentEditor() {
     dispatch({ type: "complete", id, completed });
     if ((filter === "Open" && completed) || (filter === "Completed" && !completed)) {
       if (editing === id) setEditing(null);
-      browser.reconcilePage(model.tasks.filter((task) => task.id !== id));
+      const { page, shown } = browser.reconcilePage(model.tasks.filter((task) => task.id !== id));
+      if (document.activeElement === assignmentChecks.current.get(id)) {
+        const slot = browser.shown.findIndex((entry) => entry.id === id);
+        const target = page < browser.page ? shown[shown.length - 1] : shown[Math.min(slot, shown.length - 1)];
+        setFocusRequest({ id: target?.id ?? null });
+      }
     }
   }
 
