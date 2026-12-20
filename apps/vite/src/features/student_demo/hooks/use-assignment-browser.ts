@@ -21,10 +21,6 @@ export function useAssignmentBrowser(tasks: readonly Task[], today: string) {
       selectPage(1);
       setQuery((previous) => ({ ...defaultAssignmentQuery, sort: previous.sort }));
     },
-    showNewAssignment() {
-      setQuery(defaultAssignmentQuery);
-      selectPage(Math.floor(tasks.length / assignmentsPerPage) + 1);
-    },
     reconcilePage(nextTasks: readonly Task[]) {
       const next = selectAssignments(nextTasks, query, today, locale).matches;
       const reconciled = paginateAssignments(next, page);

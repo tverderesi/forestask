@@ -61,12 +61,10 @@ export function useAssignmentEditor() {
   }
 
   function addTask(details: TaskDetails) {
-    dispatch({
-      type: "add",
-      task: { id: crypto.randomUUID(), ...details, xp: 100, completed: false },
-    });
+    const task = { id: crypto.randomUUID(), ...details, xp: 100, completed: false };
+    dispatch({ type: "add", task });
     setEditing(null);
-    browser.showNewAssignment();
+    browser.revealAssignment(task.id, [...model.tasks, task], true);
     setAnnouncement({ message: "demoAdded", title: details.title });
   }
 
