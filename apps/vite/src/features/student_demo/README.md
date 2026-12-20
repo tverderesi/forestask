@@ -33,7 +33,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Browsing | Open a card from Next assignment or Deadlines | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
 | Browsing | Toggle the focused card so it no longer matches Open or Completed | Focus follows the remaining results | Keep the active filters. Move focus to the nearest visible card, or the Assignments heading if none remain. Only the toggled card changes completion and XP. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
-| Browsing | Add, delete, edit or undo changes the results | Valid page | Add reveals the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
+| Browsing | Add, delete, edit or undo changes the results | Valid page | Add clears the form and reveals the new task on its sorted page, keeping matching filters and clearing filters only if they hide the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
 
 - Completion, XP, assignment ID, and earned-tree slots are independent of

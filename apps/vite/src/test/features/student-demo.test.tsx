@@ -162,6 +162,46 @@ describe("legacy forest migration", () => {
     expect(tasks.getAllByRole("checkbox")).toHaveLength(2);
   });
 
+  it("opens the new assignment's sorted page and clears only hiding filters", async () => {
+    const fixtures = Array.from({ length: 6 }, (_, index) => ({
+      id: String(index), title: `Math practice ${index}`, subject: "Math",
+      due: "", completed: false, xp: 100,
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(fixtures));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByText("Sort and filter"));
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "title");
+    await user.selectOptions(tasks.getByLabelText("Subject filter"), "Math");
+
+    const form = within(tasks.getByRole("form", { name: "Add an assignment" }));
+    async function add(title: string, subject: string) {
+      fireEvent.change(form.getByLabelText("Assignment name"), { target: { value: title } });
+      fireEvent.change(form.getByLabelText("Subject (optional)"), { target: { value: subject } });
+      await user.click(form.getByRole("button", { name: "Add assignment" }));
+    }
+    await add("Zoo math", "Math");
+    expect(form.getByLabelText("Assignment name")).toHaveValue("");
+    expect(form.getByLabelText("Subject (optional)")).toHaveValue("");
+    expect(tasks.getByRole("checkbox", { name: "Zoo math" })).not.toBeChecked();
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("Math");
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+
+    await add("Art portfolio", "Art");
+    expect(tasks.getByRole("checkbox", { name: "Art portfolio" })).not.toBeChecked();
+    expect(tasks.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("");
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+    expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual([
+      ...fixtures,
+      expect.objectContaining({ title: "Zoo math", completed: false }),
+      expect.objectContaining({ title: "Art portfolio", completed: false }),
+    ]);
+  });
+
   it("keeps keyboard focus in assignments as status changes hide cards", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
