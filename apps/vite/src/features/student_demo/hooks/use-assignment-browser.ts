@@ -27,7 +27,9 @@ export function useAssignmentBrowser(tasks: readonly Task[], today: string) {
     },
     reconcilePage(nextTasks: readonly Task[]) {
       const next = selectAssignments(nextTasks, query, today, locale).matches;
-      selectPage(paginateAssignments(next, page).page);
+      const reconciled = paginateAssignments(next, page);
+      selectPage(reconciled.page);
+      return reconciled;
     },
     revealAssignment(id: string, nextTasks: readonly Task[], clearFiltersIfHidden = false) {
       let next = selectAssignments(nextTasks, query, today, locale).matches;

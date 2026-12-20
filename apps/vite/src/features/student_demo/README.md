@@ -31,6 +31,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Loaded | Complete an open card and cross one or more XP thresholds | Reward shown | The editor announces newly earned trees; the grove meter targets the next threshold. Visiting the grove is optional and focuses its heading. |
 | Reward shown | Reopen, delete, undo deletion, or complete another card without reaching a threshold | Loaded | Clear the temporary reward. Derive the grove and meter from the current full task list. |
 | Browsing | Open a card from Next assignment or Deadlines | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
+| Browsing | Toggle the focused card so it no longer matches Open or Completed | Focus follows the remaining results | Keep the active filters. Move focus to the nearest visible card, or the Assignments heading if none remain. Only the toggled card changes completion and XP. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
 | Browsing | Add, delete, edit or undo changes the results | Valid page | Add reveals the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |

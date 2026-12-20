@@ -162,6 +162,26 @@ describe("legacy forest migration", () => {
     expect(tasks.getAllByRole("checkbox")).toHaveLength(2);
   });
 
+  it("keeps keyboard focus in assignments as status changes hide cards", async () => {
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByRole("button", { name: "Open" }));
+    tasks.getByRole("checkbox", { name: "Read the next chapter" }).focus();
+
+    await user.keyboard("[Space]");
+    expect(tasks.getByRole("checkbox", { name: "Try five practice problems" })).toHaveFocus();
+    await user.keyboard("[Space]");
+    expect(tasks.getByRole("heading", { name: "Assignments" })).toHaveFocus();
+    expect(screen.getByText("250 XP · 2 trees")).toBeInTheDocument();
+
+    await user.click(tasks.getByRole("button", { name: "Completed" }));
+    tasks.getByRole("checkbox", { name: "Try five practice problems" }).focus();
+    await user.keyboard("[Space]");
+    expect(tasks.getByRole("checkbox", { name: "Read the next chapter" })).toHaveFocus();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+  });
+
   it("ports expandable instructions and activity tags without changing saved progress", async () => {
     localStorage.setItem(storageKey, JSON.stringify([
       { id: "legacy-local", title: "Read chapter two", subject: "English", due: "", completed: true, xp: 100 },
@@ -484,6 +504,23 @@ describe("student assignment browsing", () => {
     expect(tasks.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
+  });
+
+  it("focuses the last visible card when completing the only card on the last page", async () => {
+    localStorage.setItem(storageKey, JSON.stringify(Array.from({ length: 6 }, (_, n) => ({
+      id: String(n), title: `Task ${n}`, subject: "", due: "", completed: false, xp: 100,
+    }))));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByRole("button", { name: "Open" }));
+    await user.click(tasks.getByRole("button", { name: "Next page" }));
+    tasks.getByRole("checkbox", { name: "Task 5" }).focus();
+    await user.keyboard("[Space]");
+    expect(tasks.getByRole("checkbox", { name: "Task 4" })).toHaveFocus();
+    expect(tasks.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true");
+    expect(tasks.getAllByRole("checkbox")).toHaveLength(5);
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
   });
 
   it("clamps the page after deletion and reveals the card after undo", async () => {
