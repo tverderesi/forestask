@@ -185,6 +185,47 @@ test("built public app uses accessible responsive navigation and local-only stat
         await b.context.close();
       }
     });
+    await t.test("saving a sorted assignment reveals and focuses it at phone width", async () => {
+      const { context, page } = await newPage(360, "reduce");
+      try {
+        const fixtures = Array.from({ length: 6 }, (_, index) => ({
+          id: String(index), title: `Math practice ${index}`, subject: "Math",
+          due: "", completed: index === 0, xp: 100,
+        }));
+        await page.goto(origin + "/demo");
+        await page.evaluate(({ key, fixtures }) => localStorage.setItem(key, JSON.stringify(fixtures)), { key: storageKey, fixtures });
+        await page.reload();
+        const assignments = page.getByRole("region", { name: "Assignments" });
+        await assignments.getByText("Sort and filter").click();
+        const sort = assignments.getByLabel("Sort assignments");
+        const subjectFilter = assignments.getByLabel("Subject filter");
+        await sort.selectOption("title");
+        await subjectFilter.selectOption("Math");
+
+        async function save(from: string, title: string, subject: string) {
+          await assignments.getByRole("button", { name: `Edit ${from}` }).press("Enter");
+          const form = assignments.getByRole("form", { name: "Edit assignment" });
+          await form.getByLabel("Assignment name").fill(title);
+          await form.getByLabel("Subject (optional)").fill(subject);
+          await form.getByRole("button", { name: "Save changes" }).press("Enter");
+          await visible(assignments.getByRole("button", { name: `Edit ${title}` }).and(page.locator(":focus")));
+        }
+
+        await save("Math practice 0", "Zoo math", "Math");
+        assert.equal(await subjectFilter.inputValue(), "Math");
+        await visible(assignments.getByText("Page 2 of 2", { exact: true }));
+        await save("Zoo math", "Art portfolio", "Art");
+        assert.equal(await subjectFilter.inputValue(), "");
+        assert.equal(await sort.inputValue(), "title");
+        await visible(assignments.getByText("Page 1 of 2", { exact: true }));
+        await page.reload();
+        assert.ok(await assignments.getByRole("checkbox", { name: "Art portfolio" }).isChecked());
+        await visible(page.getByText("100 XP · 1 tree", { exact: true }));
+        await noOverflow(page);
+      } finally {
+        await context.close();
+      }
+    });
     await t.test("no external requests or runtime errors", () => {
       assert.deepEqual([...new Set(externalRequests)], []);
       assert.deepEqual(pageErrors, []);

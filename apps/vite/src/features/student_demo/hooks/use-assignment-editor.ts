@@ -164,7 +164,7 @@ export function useAssignmentEditor() {
       form.reset();
     } else if (id && id === editing) {
       const editedTasks = model.tasks.map((task) => task.id === id ? { ...task, ...details.data } : task);
-      browser.reconcilePage(editedTasks);
+      browser.revealAssignment(id, editedTasks, true);
       dispatch({ type: "edit", id, details: details.data });
       closeEditor(id);
       setAnnouncement({ message: "demoSaved", title: details.data.title });
