@@ -42,7 +42,7 @@ export function LandingMenu({ children }: { children: ReactNode }) {
         ref={trigger}
         type="button"
         intent="ghost"
-        className="min-h-11 text-neutral-content lg:hidden"
+        className="min-h-11 text-neutral-content xl:hidden"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen(!open)}
@@ -51,13 +51,13 @@ export function LandingMenu({ children }: { children: ReactNode }) {
         {t("landingMenu")}
       </Button>
       <div id={menuId} className={
-        `${open ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] flex-col overflow-auto bg-neutral px-4 py-3 text-neutral-content shadow lg:static lg:flex lg:flex-row lg:items-center lg:gap-3 lg:max-h-none lg:overflow-visible lg:bg-transparent lg:p-0 lg:shadow-none`
+        `${open ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] flex-col overflow-auto bg-neutral px-4 py-3 text-neutral-content shadow xl:static xl:flex xl:flex-row xl:items-center xl:gap-3 xl:max-h-none xl:overflow-visible xl:bg-transparent xl:p-0 xl:shadow-none`
       }>
-        <ul className="mb-3 grid gap-1 sm:hidden">
+        <ul className="mb-3 grid gap-1 xl:mb-0 xl:flex xl:items-center">
           {links.map(({ href, label }) => (
             <li key={label}>
               <a
-                className="btn btn-ghost min-h-11 w-full justify-start lg:w-auto lg:px-2"
+                className="btn btn-ghost min-h-11 w-full justify-start xl:w-auto xl:whitespace-nowrap xl:px-2"
                 href={href}
                 onClick={() => {
                   if (href.startsWith("#")) {
@@ -69,7 +69,7 @@ export function LandingMenu({ children }: { children: ReactNode }) {
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center gap-2">{children}</div>
+        <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">{children}</div>
       </div>
     </div>
   );

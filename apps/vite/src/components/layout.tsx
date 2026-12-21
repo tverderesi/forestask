@@ -18,7 +18,7 @@ export const BaseLayout = ({
   const { t } = useTranslation();
   const displayControls = <>
     <LanguageChoice />
-    <ThemeChanger dimension="xs" aria-label={t("theme")} placeholder={t("theme")} className="max-w-[4.75rem] sm:max-w-none" />
+    <ThemeChanger dimension="xs" aria-label={t("theme")} placeholder={t("theme")} className="max-w-[4.75rem] bg-base-100 text-base-content sm:max-w-none" />
   </>;
 
   return (
