@@ -25,7 +25,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Uninitialized | No data, denied storage, invalid JSON or invalid core shape | Loaded with defaults | Service uses fresh sample cards. The assignment hook reports a storage warning if writing fails. |
 | Closed | Edit a currently visible card | Editing that card | Editor hook mounts its uncontrolled form and focuses the title. |
 | Editing or adding | Submit with invalid details | Editing or adding | Entity rejects details. Editor hook leaves the assignment untouched, shows a localized message and focuses the title. |
-| Editing | Submit valid details for the active card | Closed | Reducer updates only card details. The editor hook announces the update and restores focus. |
+| Editing | Submit valid details for the active card | Closed | Reducer updates only card details. The editor hook announces the update and returns focus to the edit button on its new page. |
 | Editing | Cancel, change page/filter/sort, or delete | Closed | No unsaved details are stored. Cancel restores edit-button focus; deletion focuses Undo. |
 | Loaded | Add, edit, complete, reopen, delete or undo an assignment | Loaded | The reducer updates memory; the assignment hook attempts one storage write per committed task-list change. |
 | Loaded | Complete an open card and cross one or more XP thresholds | Reward shown | The editor announces newly earned trees; the grove meter targets the next threshold. Visiting the grove is optional and focuses its heading. |
@@ -33,7 +33,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Browsing | Open a card from Next assignment or Deadlines | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
 | Browsing | Toggle the focused card so it no longer matches Open or Completed | Focus follows the remaining results | Keep the active filters. Move focus to the nearest visible card, or the Assignments heading if none remain. Only the toggled card changes completion and XP. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
-| Browsing | Add, delete, edit or undo changes the results | Valid page | Add clears the form and reveals the new task on its sorted page, keeping matching filters and clearing filters only if they hide the new task. Deletion or an edit clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
+| Browsing | Add, delete, edit or undo changes the results | Valid page | Add clears the form. Add and save reveal the affected card on its sorted page, keeping matching filters and clearing filters only if they would hide that card. Deletion clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
 
 - Completion, XP, assignment ID, and earned-tree slots are independent of
@@ -58,7 +58,12 @@ Run `corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2`.
 Use six disposable cards, navigate to page two, apply a status or detail
 filter, and verify the result resets to page one without changing saved cards
 or XP. Clear filters, delete the last card on page two, then undo and verify
-the restored card is visible. This covers only browser-local parity; sign-in
+the restored card is visible. With title sorting and a subject filter, rename a
+completed assignment so it moves to the next page; change its subject so it
+would be filtered out. Verify the edited card stays visible and focused, sort
+and completion are unchanged, and the edit survives reload. The built public
+app test in [public-app.integration.ts](../../../e2e/public-app.integration.ts)
+uses fictional tasks at 360px. This covers only browser-local parity; sign-in
 and cross-device isolation are tracked separately.
 
 Boundary, reducer and storage cases are in

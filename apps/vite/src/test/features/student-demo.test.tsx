@@ -296,6 +296,44 @@ describe("legacy forest migration", () => {
     expect(screen.getByRole("checkbox", { name: "Read chapter two" })).toBeChecked();
   });
 
+  it("reveals the saved assignment at its new sorted position and preserves progress", async () => {
+    const fixtures = Array.from({ length: 6 }, (_, index) => ({
+      id: String(index), title: `Math practice ${index}`, subject: "Math",
+      due: "", completed: index === 0, xp: 100,
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(fixtures));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByText("Sort and filter"));
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "title");
+    await user.selectOptions(tasks.getByLabelText("Subject filter"), "Math");
+
+    async function save(oldTitle: string, title: string, subject: string) {
+      await user.click(tasks.getByRole("button", { name: `Edit ${oldTitle}` }));
+      const form = within(tasks.getByRole("form", { name: "Edit assignment" }));
+      fireEvent.change(form.getByLabelText("Assignment name"), { target: { value: title } });
+      fireEvent.change(form.getByLabelText("Subject (optional)"), { target: { value: subject } });
+      await user.click(form.getByRole("button", { name: "Save changes" }));
+    }
+
+    await save("Math practice 0", "Zoo math", "Math");
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("Math");
+    expect(tasks.getByRole("button", { name: "Edit Zoo math" })).toHaveFocus();
+
+    await save("Zoo math", "Art portfolio", "Art");
+    expect(tasks.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(tasks.getByLabelText("Subject filter")).toHaveValue("");
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+    expect(tasks.getByRole("button", { name: "Edit Art portfolio" })).toHaveFocus();
+    expect(tasks.getByRole("checkbox", { name: "Art portfolio" })).toBeChecked();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual([
+      { ...fixtures[0], title: "Art portfolio", subject: "Art" }, ...fixtures.slice(1),
+    ]);
+  });
+
   it("cancels an edit without saving it and puts focus back on the edit action", async () => {
     const user = userEvent.setup();
     render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
