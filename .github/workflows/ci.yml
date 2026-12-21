@@ -35,6 +35,8 @@ jobs:
         run: corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2
       - name: Type-check and build the demo
         run: corepack pnpm@8.15.9 exec turbo run build --filter=vite --force
+      - name: Verify the built public app in Chromium
+        run: bash apps/vite/e2e/run-public-app.sh
 
   legacy:
     name: Legacy client build and server smoke test

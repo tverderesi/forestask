@@ -8,7 +8,7 @@ export function LanguageChoice() {
   return (
     <Select
       aria-label={t("language")}
-      className="min-w-0 w-[6.75rem] sm:w-auto"
+      className="min-w-0 w-[6.75rem] bg-base-100 text-base-content sm:w-auto"
       dimension="xs"
       value={locale}
       onChange={(event) => {
