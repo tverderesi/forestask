@@ -131,7 +131,7 @@ export function useAssignmentEditor() {
     setReward(null);
     const restored = [...model.tasks];
     restored.splice(lastDeleted.index, 0, lastDeleted.task);
-    if (browser.revealAssignment(lastDeleted.task.id, restored)) setEditing(null);
+    if (browser.revealAssignment(lastDeleted.task.id, restored, true)) setEditing(null);
     restoreFocus.current = lastDeleted.task.id;
     dispatch({ type: "undoDelete" });
     setAnnouncement({ message: "demoRestored", title: lastDeleted.task.title });

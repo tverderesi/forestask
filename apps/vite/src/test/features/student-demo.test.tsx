@@ -613,8 +613,36 @@ describe("student assignment browsing", () => {
     expect(tasks.getAllByRole("checkbox")).toHaveLength(5);
     const undo = tasks.getByRole("button", { name: "Undo deletion" });
     expect(undo).toHaveFocus();
+    await user.click(tasks.getByRole("button", { name: "Open" }));
     await user.click(undo);
     expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
     expect(tasks.getByRole("button", { name: "Edit Task 5" })).toHaveFocus();
+    expect(tasks.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("reveals a restored completed assignment when the active filter would hide it", async () => {
+    const fixtures = Array.from({ length: 6 }, (_, n) => ({
+      id: String(n), title: `Task ${n}`, subject: "Math", due: "", completed: n === 5, xp: 100,
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(fixtures));
+    const user = userEvent.setup();
+    render(<LocalizationProvider><StudentDemo /></LocalizationProvider>);
+    const tasks = within(screen.getByRole("region", { name: "Assignments" }));
+    await user.click(tasks.getByText("Sort and filter"));
+    await user.selectOptions(tasks.getByLabelText("Sort assignments"), "title");
+    await user.click(tasks.getByRole("button", { name: "Next page" }));
+    await user.click(tasks.getByRole("button", { name: "Delete Task 5" }));
+    expect(screen.getByText("0 XP · 0 trees")).toBeInTheDocument();
+    await user.click(tasks.getByRole("button", { name: "Open" }));
+    await user.click(tasks.getByRole("button", { name: "Undo deletion" }));
+
+    expect(tasks.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(tasks.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(tasks.getByLabelText("Sort assignments")).toHaveValue("title");
+    expect(tasks.getByRole("checkbox", { name: "Task 5" })).toBeChecked();
+    expect(tasks.getByRole("button", { name: "Edit Task 5" })).toHaveFocus();
+    expect(tasks.queryByRole("button", { name: "Undo deletion" })).not.toBeInTheDocument();
+    expect(screen.getByText("100 XP · 1 tree")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(storageKey) ?? "[]")).toEqual(fixtures);
   });
 });
