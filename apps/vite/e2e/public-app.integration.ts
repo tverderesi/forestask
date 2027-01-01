@@ -226,6 +226,42 @@ test("built public app uses accessible responsive navigation and local-only stat
         await context.close();
       }
     });
+    await t.test("undo reveals and focuses a restored assignment through incompatible filters at phone width", async () => {
+      const { context, page } = await newPage(360, "reduce");
+      try {
+        const fixtures = Array.from({ length: 6 }, (_, index) => ({
+          id: String(index), title: `Task ${index}`, subject: "Math",
+          due: "", completed: index === 5, xp: 100,
+        }));
+        await page.goto(origin + "/demo");
+        await page.evaluate(({ key, fixtures }) => localStorage.setItem(key, JSON.stringify(fixtures)), { key: storageKey, fixtures });
+        await page.reload();
+        const assignments = page.getByRole("region", { name: "Assignments" });
+        await assignments.getByText("Sort and filter").click();
+        const sort = assignments.getByLabel("Sort assignments");
+        await sort.selectOption("title");
+        await assignments.getByRole("button", { name: "Next page" }).click();
+        await assignments.getByRole("button", { name: "Delete Task 5" }).press("Enter");
+        await visible(page.getByText("0 XP · 0 trees", { exact: true }));
+        await assignments.getByRole("button", { name: "Open", exact: true }).click();
+        await assignments.getByRole("button", { name: "Undo deletion" }).press("Enter");
+        await visible(assignments.getByRole("button", { name: "Edit Task 5" }).and(page.locator(":focus")));
+        await visible(assignments.getByText("Page 2 of 2", { exact: true }));
+        assert.equal(await sort.inputValue(), "title");
+        assert.equal(await assignments.getByRole("button", { name: "All", exact: true }).getAttribute("aria-pressed"), "true");
+        assert.ok(await assignments.getByRole("checkbox", { name: "Task 5" }).isChecked());
+        await visible(page.getByText("100 XP · 1 tree", { exact: true }));
+        assert.equal(await assignments.getByRole("button", { name: "Undo deletion" }).count(), 0);
+        assert.deepEqual(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "[]"), storageKey), fixtures);
+        await page.reload();
+        await assignments.getByRole("button", { name: "Next page" }).click();
+        assert.ok(await assignments.getByRole("checkbox", { name: "Task 5" }).isChecked());
+        await visible(page.getByText("100 XP · 1 tree", { exact: true }));
+        await noOverflow(page);
+      } finally {
+        await context.close();
+      }
+    });
     await t.test("no external requests or runtime errors", () => {
       assert.deepEqual([...new Set(externalRequests)], []);
       assert.deepEqual(pageErrors, []);

@@ -33,7 +33,7 @@ saved list. The deadlines summary, XP and grove use the whole assignment list.
 | Browsing | Open a card from Next assignment or Deadlines | Target visible and focused | Keep existing filters if the card matches. Otherwise reset filters, preserve sort, and open the page containing that card. No storage write. |
 | Browsing | Toggle the focused card so it no longer matches Open or Completed | Focus follows the remaining results | Keep the active filters. Move focus to the nearest visible card, or the Assignments heading if none remain. Only the toggled card changes completion and XP. |
 | Browsing | Filter or sort changes | First results page | Browse changes are temporary. No task or XP data changes. |
-| Browsing | Add, delete, edit or undo changes the results | Valid page | Add clears the form. Add and save reveal the affected card on its sorted page, keeping matching filters and clearing filters only if they would hide that card. Deletion clamps by result count. Undo reveals the restored task if it matches the active filters, with a heading focus fallback otherwise. |
+| Browsing | Add, delete, edit or undo changes the results | Valid page | Add clears the form. Add, save and undo reveal the affected card on its sorted page, keeping matching filters and clearing filters only if they would hide that card. Deletion clamps by result count. Undo restores focus to the restored card’s edit action. |
 | Loaded | Storage write fails or succeeds after a subsequent edit | Loaded | The hook shows or clears the storage warning. Failure never erases current in-memory tasks. |
 
 - Completion, XP, assignment ID, and earned-tree slots are independent of
@@ -58,7 +58,10 @@ Run `corepack pnpm@8.15.9 --filter vite exec vitest run --maxWorkers=2`.
 Use six disposable cards, navigate to page two, apply a status or detail
 filter, and verify the result resets to page one without changing saved cards
 or XP. Clear filters, delete the last card on page two, then undo and verify
-the restored card is visible. With title sorting and a subject filter, rename a
+the restored card is visible and focused. Repeat with a completed card, change
+the status filter to Open before undoing, and verify the status filter resets
+but sorting remains unchanged, the restored card is still complete, and its XP
+is restored exactly once. With title sorting and a subject filter, rename a
 completed assignment so it moves to the next page; change its subject so it
 would be filtered out. Verify the edited card stays visible and focused, sort
 and completion are unchanged, and the edit survives reload. The built public
