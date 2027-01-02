@@ -4,6 +4,7 @@ import { ProgressFixturePage } from "../private_progress_fixture/pages/ProgressF
 import { fixtureLabels } from "../private_progress_fixture/fixture-labels";
 import { createCookieProgressService } from "../private_progress_fixture/service";
 import { accountLabels } from "./labels";
+import { AuthenticatorQRCode } from "./AuthenticatorQRCode";
 import type { AccountService, AccountStatus } from "./service";
 
 type Language = keyof typeof accountLabels;
@@ -126,6 +127,8 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
     {error && <p role="alert">{labels.error}</p>}
     {mode === "enroll" && <p>{labels.enrollHelp}</p>}
     {mode === "setup" && setup && <section className="break-words" aria-label={labels.enroll}>
+      <p>{labels.scanHelp}</p>
+      <AuthenticatorQRCode uri={setup.totpURI} label={labels.qrLabel} unavailable={labels.qrUnavailable} />
       <p>{labels.secret}: <code>{setup.secret}</code></p>
       <p>{labels.recoveryCodes}</p><ul>{setup.backupCodes.map(code => <li key={code}><code>{code}</code></li>)}</ul>
     </section>}

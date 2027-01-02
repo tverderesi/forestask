@@ -5,7 +5,7 @@ This local-only Vite page is not a production build entry or router destination.
 | Entry point | State owner | Invariant | Observable proof |
 | --- | --- | --- | --- |
 | Create account / resend verification | Better Auth + email delivery | Do not grant a private page or let a client choose a role after signup. | Component journey exercises the real form and HTTP client with synthetic responses; backend signup/verification journey is independently tested with disposable Mongo. |
-| Sign in / authenticator setup | Server session; ephemeral UI screen | Verified email, student membership and exact-session MFA required. Manual setup key and single-use recovery codes disappear after verification or sign-out; wrong codes do not unlock progress. | Click/typing regression for enrollment, bad code retry, three locale catalogs and no token in local/session storage. |
+| Sign in / authenticator setup | Server session; ephemeral UI screen | Verified email, student membership and exact-session MFA required. Local QR, manual setup key and single-use recovery codes disappear after verification or sign-out; wrong codes do not unlock progress. | Click/typing regression for enrollment, bad code retry, three locale catalogs and no token in local/session storage. |
 | Existing TOTP challenge / recovery | Better Auth challenge cookie | No trusted-device bypass or persistence of credentials. | Portuguese recovery-code path rejects bad code; independent service test denies stale session, wrong role and inactive membership. |
 | Password reset / sign-out | Server revocation; temporary browser input | Reset token stays in memory; reset is not a shortcut into private progress. Sign-out immediately hides content even on failure. | Spanish reset form and return-to-login test; actual backend reset revokes sessions and still requires MFA. |
 | Verified private progress read and mutation | Existing account-scoped cookie transport | Same-origin cookie only, no bearer or client owner ID, reject invalid/stale/revoked results. | Shared progress service tests and verified fixture read; real backend loopback HTTP tests cover separate owners, duplicate IDs, conflicts and revocation. |
@@ -24,8 +24,12 @@ replay, password-reset revocation and sign-out. No live endpoint is mounted.
 Use the normal Vite unit/build checks and the existing CI opt-in browser
 integration (disposable Mongo replica, Vite dev port, pinned Chromium tools).
 The browser test verifies the real cookie/TLS path, not production ingress or
-provider configuration. Add an offline QR renderer for authenticator setup;
-manual key entry is available now. Add private assignment creation/edit/delete
+provider configuration. The authenticator QR is a local SVG with a white quiet
+zone and manual-key fallback; the credential is never put in an external URL
+or storage. `qrcode-generator` 2.0.4 (MIT) encodes the exact server-issued ASCII
+URI, and test-only `jsqr` 1.4.0 (Apache-2.0) independently decodes rasterized
+rendered pixels. The real browser verifies visibility and removal after MFA.
+Add private assignment creation/edit/delete
 and undo controls; the fixture verifies current completion and service contracts.
 No real email, accounts, external QR service, production datastore or public
 route should be used until the explicit rollout gate is satisfied.

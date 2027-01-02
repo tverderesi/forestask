@@ -197,6 +197,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       assert.equal((await request(page, "GET", assignments)).status, 401);
       await page.getByLabel("Password", { exact: true }).fill(password);
       await button(page, "Set up your authenticator").click();
+      await page.getByRole("img", { name: "Authenticator setup QR code", exact: true }).waitFor();
       await page.locator("section code").first().waitFor();
       const secret = await page.locator("section code").first().textContent();
       const recovery = await page.locator("section ul li code").first().textContent();
@@ -205,6 +206,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       await button(page, "Verify").click();
       await assertPrivate(page);
       await page.locator("section ul li code").first().waitFor({ state: "hidden" });
+      await page.getByRole("img", { name: "Authenticator setup QR code", exact: true }).waitFor({ state: "hidden" });
       const cookies = await context.cookies();
       assert.ok(cookies.some(c => c.name.includes("session_token") && c.secure && c.httpOnly && c.sameSite === "Lax"));
       return { context, page, email, secret, recovery };

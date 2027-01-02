@@ -48,6 +48,7 @@ describe("fresh account rehearsal", () => {
     await user.type(screen.getByLabelText("Password"), "fixture password 123");
     await user.click(screen.getByRole("button", { name: "Set up your authenticator" }));
     await screen.findByText("ABCDEFGHIJKLMNOP");
+    expect(screen.getByRole("img", { name: "Authenticator setup QR code" })).toBeInTheDocument();
     expect(screen.getByText("fixture-backup")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Authenticator code"), "111111");
     await user.click(screen.getByRole("button", { name: "Verify" }));
@@ -62,6 +63,7 @@ describe("fresh account rehearsal", () => {
     await waitFor(() => expect(send).toHaveBeenCalledTimes(11));
     expect(screen.queryByText("fixture-backup")).not.toBeInTheDocument();
     expect(screen.queryByText("ABCDEFGHIJKLMNOP")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Authenticator setup QR code" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     await screen.findByRole("heading", { name: "Sign in" });
     expect(screen.queryByText("Private assignments")).not.toBeInTheDocument();
