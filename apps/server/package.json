@@ -38,7 +38,7 @@
     "jwt-decode": "^4.0.0",
     "moment": "^2.31.0",
     "mongodb": "6.21.0",
-    "mongoose": "^8.24.7",
+    "mongoose": "^8.24.14",
     "react-datepicker": "^6.6.0",
     "winston": "^3.19.0",
     "zod": "^4.6.7"
