@@ -124,6 +124,8 @@ jobs:
             node --import tsx src/student-progress-migration/initialize-ci-fixture.ts
           MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
             node --import tsx --test src/student-progress-migration/replica-set-rehearsal.integration.ts
+          MIGRATION_REHEARSAL_PORT="$port" corepack pnpm@8.15.9 --filter forestask-server exec \
+            node --import tsx --test src/student_password_auth/__tests__/password-auth.test.ts
           browser_dir="$work/browser"
           npm install --prefix "$browser_dir" --no-package-lock --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
           chromium=$(command -v google-chrome || command -v chromium)
