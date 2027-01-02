@@ -5,6 +5,8 @@ import { fixtureLabels } from "../private_progress_fixture/fixture-labels";
 import { createCookieProgressService } from "../private_progress_fixture/service";
 import { accountLabels } from "./labels";
 import { AuthenticatorQRCode } from "./AuthenticatorQRCode";
+import { OwnProfile } from "./OwnProfile";
+import { profileLabels } from "./profile-labels";
 import type { AccountService, AccountStatus } from "./service";
 
 type Language = keyof typeof accountLabels;
@@ -24,6 +26,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
   const running = useRef(false);
   const mounted = useRef(true);
   const stage = useRef<HTMLHeadingElement>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [progress, setProgress] = useState<{ sessionID: string; service: ReturnType<typeof createCookieProgressService> }>();
   const lastVerified = useRef<string | undefined>(undefined);
   const labels = accountLabels[language];
@@ -45,6 +48,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
 
   function navigate(next: Mode) {
     setProgress(undefined);
+    setProfileOpen(false);
     setSetup(undefined);
     setRecovery(false);
     setError(false);
@@ -173,6 +177,10 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
     {["enroll", "setup", "verified", "reconnect", "signoutPending"].includes(mode) &&
       <Button type="button" intent="outline" disabled={busy} onClick={signOut}>{labels.signout}</Button>}
     {(mode === "unavailable" || mode === "reconnect") && <Button type="button" disabled={busy} onClick={() => void act(async () => acceptStatus(await service.status(), false))}>{labels.retry}</Button>}
+    {mode === "verified" && progress && <>
+      <Button type="button" intent="outline" aria-expanded={profileOpen} onClick={() => setProfileOpen(value => !value)}>{profileOpen ? profileLabels[language].close : profileLabels[language].open}</Button>
+      {profileOpen && <OwnProfile key={progress.sessionID} sessionID={progress.sessionID} language={language} onExpired={() => navigate("reconnect")} />}
+    </>}
     {mode === "verified" && progress && <ProgressFixturePage key={progress.sessionID} labels={fixtureLabels[language]} session={{ generation: 1, service: progress.service }} onExpired={() => navigate("reconnect")} />}
   </main>;
 }

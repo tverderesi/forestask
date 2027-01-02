@@ -73,3 +73,18 @@ Provisioning and participant invitations require the selected environment and
 approved email configuration. The existing public demo and old server remain
 unchanged; this module is intentionally not mounted and does not authorize a
 live rollout. No production records or credentials are required for tests.
+
+### Own private profile (fixture)
+
+The separate `/student/profile/own` GET/PUT handler is mounted only in the
+disposable browser assembler. It selects exactly one owner from the freshly
+verified bound cookie, never from a URL or body. The only editable fields are
+first/last name and a fixed local avatar; no role, account ID, email, MFA,
+membership or generic Better Auth user update is allowed. Reading an absent
+profile returns version zero without writing a row. Insert-once and compare-
+and-set updates on the owner-keyed Mongo document reject stale versions.
+Responses project only profile fields and version; origin checks and no-store
+headers match the private progress boundary. The whole private UI unmounts on
+401 and explicit reload is required after uncertain or conflicting writes.
+The actual two-account browser fixture covers independent profiles,
+same-account edits and stale tab denial after a shared cookie switch.

@@ -13,6 +13,7 @@ import { MongoClient } from "mongodb";
 import mongoose from "mongoose";
 import { authDatabaseName, createMongoPasswordAuth, requiredAuthIndexes } from "../auth";
 import { createCookieProgressFixture } from "../progress";
+import { createCookieProfileFixture, profilePath } from "../profile";
 import { browserFixtureConfig } from "../../student_progress_write_fixture/__tests__/fixture-browser-proof";
 
 const config = browserFixtureConfig(process.env);
@@ -78,6 +79,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
   let origin = "";
   let auth: Awaited<ReturnType<typeof createMongoPasswordAuth>>;
   let progress: Awaited<ReturnType<typeof createCookieProgressFixture>>;
+  let profile: ReturnType<typeof createCookieProfileFixture>;
   let browser: Browser | undefined;
   const errors: string[] = [];
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1",
@@ -107,6 +109,8 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
         res.setHeader("Cache-Control", "no-store");
         if (response.headers.getSetCookie().length) res.setHeader("Set-Cookie", response.headers.getSetCookie());
         res.writeHead(response.status).end(Buffer.from(await response.arrayBuffer()));
+      } else if (url.pathname === profilePath) {
+        await profile(req, res);
       } else if (url.pathname.startsWith("/student/progress/")) {
         await progress(req, res);
       } else if (req.method === "GET") {
@@ -152,6 +156,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     const contents = progressClient.db("forestask_progress_fixture_" + randomUUID().replaceAll("-", ""));
     assert.deepEqual(await contents.listCollections().toArray(), []);
     progress = await createCookieProgressFixture(contents, auth, origin);
+    profile = createCookieProfileFixture(contents, auth, origin);
     const { chromium } = createRequire(join(config.tools, "package.json"))("playwright-core") as {
       chromium: { launch(options: { executablePath: string }): Promise<Browser> };
     };
@@ -206,6 +211,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       await login(page, email, password);
       await heading(page, "Set up your authenticator").waitFor();
       assert.equal((await request(page, "GET", assignments)).status, 401);
+      assert.equal((await request(page, "GET", profilePath)).status, 401);
       await page.getByLabel("Password", { exact: true }).fill(password);
       await button(page, "Set up your authenticator").click();
       await page.getByRole("img", { name: "Authenticator setup QR code", exact: true }).waitFor();
@@ -223,6 +229,19 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       return { context, page, email, secret, recovery };
     }
     const a = await createStudent("alice");
+    const aliceProfile = { firstName: "Alice", lastName: "Fictional", avatar: "pine" };
+    assert.deepEqual((await request(a.page, "GET", profilePath)).data, { version: 0, profile: null });
+    await button(a.page, "My profile").click();
+    await a.page.getByLabel("First name", { exact: true }).fill(aliceProfile.firstName);
+    await a.page.getByLabel("Last name", { exact: true }).fill(aliceProfile.lastName);
+    await a.page.getByLabel("Pine", { exact: true }).click();
+    await button(a.page, "Save profile").click();
+    await a.page.getByText("Profile saved.", { exact: true }).waitFor();
+    assert.deepEqual((await request(a.page, "GET", profilePath)).data, { version: 1, profile: aliceProfile });
+    assert.equal((await request(a.page, "PUT", profilePath, { expectedVersion: 1, profile: { ...aliceProfile, role: "teacher" } })).status, 400);
+    assert.equal((await request(a.page, "PUT", profilePath, { expectedVersion: 1, profile: aliceProfile, ownerId: "forged" })).status, 400);
+    assert.equal((await request(a.page, "PUT", profilePath, { expectedVersion: 0, profile: aliceProfile })).status, 409);
+    await button(a.page, "Close profile").click();
     assert.deepEqual((await request(a.page, "GET", assignments)).data, { assignments: [], xp: 0, trees: 0 });
     assert.equal((await request(a.page, "POST", assignments, { id: "same-id", title: "Alice private fixture" })).status, 201);
     await a.page.reload();
@@ -263,6 +282,11 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     assert.equal(updated.completedAt, null);
     assert.equal(updated.title, "Alice UI fixture edited");
     const b = await createStudent("bob");
+    assert.deepEqual((await request(b.page, "GET", profilePath)).data, { version: 0, profile: null });
+    const bobProfile = { firstName: "Bob", lastName: "Fictional", avatar: "oak" };
+    assert.equal((await request(b.page, "PUT", profilePath, { expectedVersion: 0, profile: bobProfile })).status, 200);
+    assert.deepEqual((await request(a.page, "GET", profilePath)).data, { version: 1, profile: aliceProfile });
+    assert.deepEqual((await request(b.page, "GET", profilePath)).data, { version: 1, profile: bobProfile });
     assert.deepEqual((await request(b.page, "GET", assignments)).data, { assignments: [], xp: 0, trees: 0 });
     assert.equal((await request(b.page, "POST", assignments, { id: "same-id", title: "Bob private fixture" })).status, 201);
     await b.page.reload();
@@ -281,6 +305,17 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       r.end(JSON.stringify({ id: "forbidden", title: "No" }));
     });
     assert.equal(wrongOrigin, 403);
+    const aBinding = await a.page.evaluate(async () =>
+      (await fetch("/api/auth/get-session", { cache: "no-store" }).then(r => r.json())).session.id as string, null);
+    const wrongProfileOrigin = await new Promise<number>((resolve, reject) => {
+      const r = httpsRequest(origin + profilePath, { method: "PUT", ca: readFileSync(join(work, "cert.pem")),
+        headers: { Cookie: cookie, Origin: "https://foreign.example.test", "Content-Type": "application/json", "X-Forestask-Session": aBinding } },
+        response => { response.resume(); resolve(response.statusCode ?? 0); });
+      r.on("error", reject);
+      r.end(JSON.stringify({ expectedVersion: 1, profile: { ...aliceProfile, firstName: "Forbidden" } }));
+    });
+    assert.equal(wrongProfileOrigin, 403);
+    assert.deepEqual((await request(a.page, "GET", profilePath)).data, { version: 1, profile: aliceProfile });
     assert.equal((await request(a.page, "POST", assignments, { id: "bad", title: "No", ownerId: "forged" })).status, 400);
     // All fixture contexts share the actual loopback IP. Respect the library's
     // 10-second factor rate-limit window rather than spoofing client IPs.
@@ -303,6 +338,24 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await recovery.page.getByRole("textbox", { name: "Recovery code", exact: true }).fill(a.recovery);
     await button(recovery.page, "Verify").click();
     await assertPrivate(recovery.page);
+    await button(a.page, "My profile").click();
+    await a.page.getByLabel("First name", { exact: true }).waitFor();
+    await button(recovery.page, "My profile").click();
+    await recovery.page.getByLabel("First name", { exact: true }).fill("Alice updated");
+    await button(recovery.page, "Save profile").click();
+    await recovery.page.getByText("Profile saved.", { exact: true }).waitFor();
+    const aliceUpdated = { ...aliceProfile, firstName: "Alice updated" };
+    await a.page.getByLabel("First name", { exact: true }).fill("Stale Alice");
+    await button(a.page, "Save profile").click();
+    await a.page.getByText("The profile may have changed. Reload the saved profile before editing again.", { exact: true }).waitFor();
+    await button(a.page, "Reload profile").click();
+    await a.page.locator("button:not([disabled])").filter({ hasText: "Save profile" }).waitFor();
+    assert.deepEqual((await request(a.page, "GET", profilePath)).data, { version: 2, profile: aliceUpdated });
+    assert.equal(await a.page.evaluate(() => (document.querySelector("#own-profile-heading")?.parentElement?.querySelector("input") as HTMLInputElement)?.value, null), aliceUpdated.firstName);
+    await button(a.page, "Close profile").click();
+    await button(recovery.page, "Close profile").click();
+    // Ensure Bob has the identical version before the cookie-switch check.
+    assert.equal((await request(b.page, "PUT", profilePath, { expectedVersion: 1, profile: bobProfile })).status, 200);
     // A second independently authenticated browser for the SAME account sees
     // the current assignment and grove, not a new or guest workspace.
     await recovery.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
@@ -376,6 +429,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(reset.page, "Verify").click();
     await assertPrivate(reset.page);
     await reset.page.getByText("Alice private fixture", { exact: true }).waitFor();
+    assert.deepEqual((await request(reset.page, "GET", profilePath)).data, { version: 2, profile: aliceUpdated });
     await reset.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
     await button(reset.page, tree(next)).waitFor();
     assert.deepEqual((await request(reset.page, "GET", "/student/progress/grove")).data, moved);
@@ -390,9 +444,12 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     const bobBefore = (await request(b.page, "GET", assignments)).data;
     assert.equal(bobBefore.assignments[0].id, "same-id");
     assert.equal(bobBefore.assignments[0].version, 2);
-    const staleWrite = await reset.context.newPage(), staleRead = await reset.context.newPage();
+    const staleWrite = await reset.context.newPage(), staleRead = await reset.context.newPage(), staleProfile = await reset.context.newPage();
     await staleWrite.goto(origin + entry);
     await staleWrite.getByText("Alice private fixture", { exact: true }).waitFor();
+    await staleProfile.goto(origin + entry);
+    await button(staleProfile, "My profile").click();
+    await staleProfile.getByLabel("First name", { exact: true }).fill("Stale profile");
     // Force ordinary read failures while Alice is still active, so the
     // second old tab presents the existing explicit Refresh control. The
     // next read goes through the real TLS server with its original binding.
@@ -416,6 +473,11 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     assert.equal((await request(reset.page, "GET", assignments, undefined, aliceSessionID)).status, 401);
     assert.equal((await request(reset.page, "GET", "/student/progress/grove", undefined, aliceSessionID)).status, 401);
     assert.equal((await request(reset.page, "GET", assignments, undefined, "")).status, 401);
+    assert.equal((await request(reset.page, "GET", profilePath, undefined, aliceSessionID)).status, 401);
+    await button(staleProfile, "Save profile").click();
+    await heading(staleProfile, "Sign in again and complete your second factor.").waitFor();
+    await staleProfile.getByRole("heading", { name: "Your private profile" }).waitFor({ state: "hidden" });
+    assert.deepEqual((await request(b.page, "GET", profilePath)).data, { version: 2, profile: bobProfile });
     await staleWrite.getByRole("listitem").filter({ hasText: "Alice private fixture" }).getByRole("button", { name: "Reopen", exact: true }).click();
     await heading(staleWrite, "Sign in again and complete your second factor.").waitFor();
     interruptRead = false;
