@@ -54,8 +54,10 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
     }
     async function progress(path = "", method = "GET", body?: object, override?: Record<string, string>) {
       assert.ok(progressURL);
+      const current = await request("/get-session");
+      const expected = current.data?.session?.id;
       const response = await fetch(progressURL + "/student/progress/assignments" + path, {
-        method, headers: { ...Object.fromEntries(headers()), "sec-fetch-site": "same-origin", ...override },
+        method, headers: { ...Object.fromEntries(headers()), "sec-fetch-site": "same-origin", ...(typeof expected === "string" ? { "x-forestask-session": expected } : {}), ...override },
         body: body === undefined ? undefined : JSON.stringify(body),
         redirect: "error",
       });
@@ -102,6 +104,8 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
     const input = { id: "shared", title: "Synthetic homework", subject: "", due: null };
     assert.equal((await sibling.progress("", "POST", input)).status, 401);
     assert.deepEqual(await first.progress(), { status: 200, data: { assignments: [], xp: 0, trees: 0 } });
+    assert.equal((await first.progress("", "GET", undefined, { "x-forestask-session": "" })).status, 401);
+    assert.equal((await first.progress("", "POST", input, { "x-forestask-session": "different-session" })).status, 401);
     assert.equal((await first.progress("", "POST", input, { origin: "https://untrusted.example.test" })).status, 403);
     assert.equal((await first.progress("", "POST", input, { origin: "null" })).status, 403);
     assert.equal((await first.progress("", "GET", undefined, { "sec-fetch-site": "cross-site" })).status, 403);

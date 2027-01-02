@@ -11,7 +11,7 @@ type Language = keyof typeof accountLabels;
 type Mode = "loading" | "login" | "signup" | "verifyEmail" | "resetRequest" | "resetSent" |
   "reset" | "resetDone" | "enroll" | "setup" | "challenge" | "verified" | "reconnect" | "signoutPending" | "unavailable";
 
-function modeFor(status: AccountStatus): Mode { return status === "anonymous" ? "login" : status; }
+function modeFor(status: Exclude<AccountStatus, object>): Mode { return status === "anonymous" ? "login" : status; }
 
 export function AccountFixturePage({ service, resetToken }: { service: AccountService; resetToken?: string }) {
   const [language, setLanguage] = useState<Language>("en");
@@ -24,14 +24,15 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
   const running = useRef(false);
   const mounted = useRef(true);
   const stage = useRef<HTMLHeadingElement>(null);
-  const [progress] = useState(createCookieProgressService);
+  const [progress, setProgress] = useState<{ sessionID: string; service: ReturnType<typeof createCookieProgressService> }>();
+  const lastVerified = useRef<string | undefined>(undefined);
   const labels = accountLabels[language];
 
   useEffect(() => {
     mounted.current = true;
     if (!resetToken) {
       let current = true;
-      void service.status().then(status => { if (current) setMode(modeFor(status)); },
+      void service.status().then(status => { if (current) acceptStatus(status, true); },
         () => { if (current) setMode("unavailable"); });
       return () => { current = false; mounted.current = false; };
     }
@@ -43,10 +44,27 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
   }, [mode]);
 
   function navigate(next: Mode) {
+    setProgress(undefined);
     setSetup(undefined);
     setRecovery(false);
     setError(false);
     setMode(next);
+  }
+
+  function acceptStatus(status: AccountStatus, explicitAuthentication: boolean) {
+    if (typeof status !== "string") {
+      if (!explicitAuthentication && lastVerified.current && lastVerified.current !== status.sessionID) {
+        navigate("reconnect");
+        return;
+      }
+      navigate("verified");
+      lastVerified.current = status.sessionID;
+      setProgress({ sessionID: status.sessionID, service: createCookieProgressService(status.sessionID) });
+      return;
+    }
+    // A retry from an old workspace must not adopt another tab's password-only
+    // enrollment. A deliberate login or initial page load can start enrollment.
+    navigate(!explicitAuthentication && lastVerified.current && status === "enroll" ? "reconnect" : modeFor(status));
   }
 
   async function act(action: () => Promise<void>) {
@@ -77,7 +95,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
         case "login": {
           setEmail(enteredEmail);
           const result = await service.signIn(enteredEmail, password);
-          navigate(result === "challenge" ? "challenge" : modeFor(result)); break;
+          if (result === "challenge") navigate("challenge"); else acceptStatus(result, true); break;
         }
         case "signup":
           await service.signUp(name, enteredEmail, password);
@@ -96,7 +114,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
         case "setup":
         case "challenge": {
           const result = await service.verify(code, mode === "challenge" && recovery);
-          navigate(modeFor(result)); break;
+          acceptStatus(result, true); break;
         }
       }
     });
@@ -105,7 +123,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
   function signOut() {
     // Immediately hide private content and setup secrets, even if sign-out fails.
     navigate("signoutPending");
-    void act(async () => { await service.signOut(); navigate("login"); });
+    void act(async () => { await service.signOut(); lastVerified.current = undefined; navigate("login"); });
   }
 
   const title = {
@@ -154,7 +172,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
       <Button type="button" intent="ghost" disabled={busy} onClick={() => navigate("login")}>{labels.back}</Button>}
     {["enroll", "setup", "verified", "reconnect", "signoutPending"].includes(mode) &&
       <Button type="button" intent="outline" disabled={busy} onClick={signOut}>{labels.signout}</Button>}
-    {(mode === "unavailable" || mode === "reconnect") && <Button type="button" disabled={busy} onClick={() => void act(async () => navigate(modeFor(await service.status())))}>{labels.retry}</Button>}
-    {mode === "verified" && <ProgressFixturePage labels={fixtureLabels[language]} session={{ generation: 1, service: progress }} onExpired={() => navigate("reconnect")} />}
+    {(mode === "unavailable" || mode === "reconnect") && <Button type="button" disabled={busy} onClick={() => void act(async () => acceptStatus(await service.status(), false))}>{labels.retry}</Button>}
+    {mode === "verified" && progress && <ProgressFixturePage key={progress.sessionID} labels={fixtureLabels[language]} session={{ generation: 1, service: progress.service }} onExpired={() => navigate("reconnect")} />}
   </main>;
 }

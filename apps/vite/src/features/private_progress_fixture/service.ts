@@ -13,17 +13,19 @@ export function createFixtureProgressService(accessToken: string, send: typeof f
   return { read, setCompleted, readGrove, moveGrove };
 }
 
-export function createCookieProgressService(send: typeof fetch = fetch) {
-  return createProgressService(send);
+export function createCookieProgressService(sessionID: string, send: typeof fetch = fetch) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(sessionID)) throw new PrivateProgressError("expired");
+  return createProgressService(send, undefined, sessionID);
 }
 
-function createProgressService(send: typeof fetch, accessToken?: string) {
+function createProgressService(send: typeof fetch, accessToken?: string, sessionID?: string) {
   const path = "/student/progress/assignments";
 
   async function request(url: string, signal: AbortSignal, body?: string, method: "GET" | "PATCH" | "POST" = body === undefined ? "GET" : "PATCH"): Promise<unknown> {
     signal.throwIfAborted();
     const headers = new Headers();
     if (accessToken !== undefined) headers.set("Authorization", `Bearer ${accessToken}`);
+    if (sessionID !== undefined) headers.set("X-Forestask-Session", sessionID);
     if (body !== undefined) headers.set("Content-Type", "application/json");
     try {
       const response = await send(url, {

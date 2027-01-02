@@ -8,7 +8,7 @@ import { createAccountService } from "../service";
 const origin = "https://forestask.example.test/e2e/student-account-fixture.html";
 const session = (enabled: boolean, verified: boolean, role = "student") => ({
   user: { emailVerified: true, role, membershipActive: true, twoFactorEnabled: enabled },
-  session: { mfaVerified: verified, token: "synthetic-token-not-used" },
+  session: { id: "fixture-session-a", mfaVerified: verified, token: "synthetic-token-not-used" },
 });
 const success = () => Response.json({});
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); });
@@ -118,6 +118,30 @@ describe("fresh account rehearsal", () => {
     await screen.findByText("Fresh server assignment");
     expect(screen.queryByText("Old private assignment")).not.toBeInTheDocument();
     expect(send.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1);
+  });
+
+  it("does not adopt a different verified session when a stale tab retries", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session(true, true)))
+      .mockResolvedValueOnce(Response.json({ assignments: [{ id: "same", title: "Alice fixture", version: 1,
+        completedAt: null, subject: "", due: null }], xp: 0, trees: 0 }))
+      .mockResolvedValueOnce(Response.json({ version: 0, plots: [] }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ ...session(true, true), session: { id: "fixture-session-b", mfaVerified: true } }));
+    vi.stubGlobal("fetch", send);
+    const user = userEvent.setup();
+    render(<AccountFixturePage service={createAccountService(origin)} />);
+    await screen.findByText("Alice fixture");
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    await screen.findByRole("heading", { name: "Sign in again and complete your second factor." });
+    await user.click(screen.getByRole("button", { name: "Check session again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Check session again" })).toBeEnabled());
+    expect(screen.queryByText("Alice fixture")).not.toBeInTheDocument();
+    expect(screen.queryByText("Private assignments")).not.toBeInTheDocument();
+    expect(send).toHaveBeenCalledTimes(5);
+    for (const [, init] of send.mock.calls.filter(([url]) => String(url).startsWith("/student/progress"))) {
+      expect(new Headers(init?.headers).get("X-Forestask-Session")).toBe("fixture-session-a");
+    }
   });
 
   it("never resumes a hidden account after uncertain sign-out; permits sign-out retry only", async () => {
