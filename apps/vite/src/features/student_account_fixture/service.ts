@@ -47,7 +47,7 @@ export function createAccountService(callbackURL: string, send: typeof fetch = f
       if (uri.protocol !== "otpauth:" || uri.hostname !== "totp" || !secret || !/^[A-Z2-7]{16,128}$/i.test(secret)) {
         throw new Error("INVALID_ENROLLMENT");
       }
-      return { secret, backupCodes: result.backupCodes };
+      return { secret, totpURI: result.totpURI, backupCodes: result.backupCodes };
     },
     async verify(code: string, recovery: boolean) {
       await request(recovery ? "/two-factor/verify-backup-code" : "/two-factor/verify-totp", { code });
