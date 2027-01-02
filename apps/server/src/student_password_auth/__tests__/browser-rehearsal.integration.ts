@@ -59,7 +59,7 @@ type BrowserContext = {
   cookies(): Promise<Array<{ name: string; value: string; secure: boolean; httpOnly: boolean; sameSite: string }>>;
 };
 type Browser = {
-  newContext(options: { ignoreHTTPSErrors: boolean; serviceWorkers: "block" }): Promise<BrowserContext>;
+  newContext(options: { ignoreHTTPSErrors: boolean; serviceWorkers: "block"; viewport?: { width: number; height: number }; isMobile?: boolean; hasTouch?: boolean }): Promise<BrowserContext>;
   close(): Promise<void>;
 };
 
@@ -154,8 +154,9 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       chromium: { launch(options: { executablePath: string }): Promise<Browser> };
     };
     browser = await chromium.launch({ executablePath: config.executable });
-    async function open() {
-      const context = await browser!.newContext({ ignoreHTTPSErrors: true, serviceWorkers: "block" });
+    async function open(mobile = false) {
+      const context = await browser!.newContext({ ignoreHTTPSErrors: true, serviceWorkers: "block",
+        ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) });
       await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       const page = await context.newPage();
       await page.goto(origin + entry);
@@ -288,12 +289,39 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await a.page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(totp(a.secret));
     await button(a.page, "Verify").click();
     await assertPrivate(a.page);
-    const recovery = await open();
+    const recovery = await open(true);
     await login(recovery.page, a.email, password);
     await button(recovery.page, "Use a recovery code").click();
     await recovery.page.getByRole("textbox", { name: "Recovery code", exact: true }).fill(a.recovery);
     await button(recovery.page, "Verify").click();
     await assertPrivate(recovery.page);
+    // A second independently authenticated browser for the SAME account sees
+    // the current assignment and grove, not a new or guest workspace.
+    await recovery.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
+    await recovery.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    const previousGrove = (await request(a.page, "GET", "/student/progress/grove")).data;
+    assert.equal(previousGrove.plots.length, 1);
+    const start = previousGrove.plots[0];
+    const next = (start + 4) % 16;
+    const other = (start + 8) % 16;
+    const tree = (plot: number) => `Plot ${plot + 1}, tree 1`;
+    const empty = (plot: number) => `Plot ${plot + 1}, empty`;
+    await button(a.page, tree(start)).waitFor();
+    await button(recovery.page, tree(start)).click();
+    await button(recovery.page, empty(next)).click();
+    await button(recovery.page, tree(next)).waitFor();
+    const moved = (await request(recovery.page, "GET", "/student/progress/grove")).data;
+    assert.deepEqual(moved, { version: previousGrove.version + 1, plots: [next] });
+    // The first device still holds the old version. Its move must conflict,
+    // hide stale data, and never replay itself on explicit refresh.
+    await button(a.page, tree(start)).click();
+    await button(a.page, empty(other)).click();
+    await a.page.getByText("Progress changed elsewhere. Refresh before trying again.", { exact: true }).waitFor();
+    await button(a.page, "Refresh").click();
+    await button(a.page, tree(next)).waitFor();
+    assert.deepEqual((await request(a.page, "GET", "/student/progress/grove")).data, moved);
+    await a.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    assert.equal(await recovery.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth, null), true);
     const replay = await open();
     await login(replay.page, a.email, password);
     await button(replay.page, "Use a recovery code").click();
@@ -316,6 +344,19 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(reset.page, "Set new password").click();
     await heading(reset.page, "Password changed. Sign in with your password and second factor.").waitFor();
     for (const page of [a.page, recovery.page]) assert.equal((await request(page, "GET", assignments)).status, 401);
+    // Trigger actual revoked-cookie writes through both existing UIs, not
+    // merely the direct HTTP check. No previous data or editor survives.
+    await a.page.getByRole("listitem").filter({ hasText: "Alice UI fixture edited" }).getByRole("button", { name: "Complete", exact: true }).click();
+    await heading(a.page, "Sign in again and complete your second factor.").waitFor();
+    await a.page.getByText("Alice UI fixture edited", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await a.page.evaluate(() => document.activeElement?.id, null), "account-stage");
+    await button(recovery.page, tree(next)).click();
+    await button(recovery.page, empty(other)).click();
+    await heading(recovery.page, "Sign in again and complete your second factor.").waitFor();
+    await button(recovery.page, tree(next)).waitFor({ state: "hidden" });
+    assert.equal(await recovery.page.evaluate(() => document.activeElement?.id, null), "account-stage");
+    await button(a.page, "Check session again").click();
+    await heading(a.page, "Sign in").waitFor();
     await button(reset.page, "Back to sign in").click();
     await login(reset.page, a.email, replacement);
     await heading(reset.page, "Authenticator code").waitFor();
@@ -324,6 +365,10 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(reset.page, "Verify").click();
     await assertPrivate(reset.page);
     await reset.page.getByText("Alice private fixture", { exact: true }).waitFor();
+    await reset.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    await button(reset.page, tree(next)).waitFor();
+    assert.deepEqual((await request(reset.page, "GET", "/student/progress/grove")).data, moved);
+    assert.deepEqual((await request(reset.page, "GET", assignments)).data.assignments.find((row: { id: string }) => row.id === created.id), updated);
     await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
     assert.equal((await request(b.page, "GET", assignments)).status, 200);
     assert.deepEqual(errors, []);

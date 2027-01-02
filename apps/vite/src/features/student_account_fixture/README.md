@@ -8,6 +8,7 @@ This local-only Vite page is not a production build entry or router destination.
 | Sign in / authenticator setup | Server session; ephemeral UI screen | Verified email, student membership and exact-session MFA required. Local QR, manual setup key and single-use recovery codes disappear after verification or sign-out; wrong codes do not unlock progress. | Click/typing regression for enrollment, bad code retry, three locale catalogs and no token in local/session storage. |
 | Existing TOTP challenge / recovery | Better Auth challenge cookie | No trusted-device bypass or persistence of credentials. | Portuguese recovery-code path rejects bad code; independent service test denies stale session, wrong role and inactive membership. |
 | Password reset / sign-out | Server revocation; temporary browser input | Reset token stays in memory; reset is not a shortcut into private progress. Sign-out immediately hides content even on failure. | Spanish reset form and return-to-login test; actual backend reset revokes sessions and still requires MFA. |
+| Revoked/expired private request, reconnect | Verified server session and mounted progress provider | A denied request hides all old assignments, grove, drafts and undo; focus the reconnect heading. Explicit session recheck remounts from authoritative reads only, never replays a write; uncertain sign-out cannot resume progress. | Component regression plus real password-reset revocation and mobile reconnect in two independent contexts. |
 | Verified private progress read and mutation | Existing account-scoped cookie transport | Same-origin cookie only, no bearer or client owner ID, reject invalid/stale/revoked results. | Shared progress service tests and verified fixture read; real backend loopback HTTP tests cover separate owners, duplicate IDs, conflicts and revocation. |
 
 `e2e/student-account-fixture.html` requires a local HTTPS rehearsal server
@@ -36,3 +37,19 @@ rehearsal verifies the real controls and cross-owner denial. Undo is a single
 acknowledged tombstone receipt in memory only, not a historical trash view.
 No real email, accounts, external QR service, production datastore or public
 route should be used until the explicit rollout gate is satisfied.
+
+The same-account second-device journey uses a separate 390px touch context,
+reads the existing assignments and grove after MFA, moves a tree on one
+device, and verifies the stale write on the other is denied and followed
+only by an explicit refresh. Revocation from a password reset rejects the
+next actual assignment or grove write on both devices; the account screen
+hides private data and focuses the reconnect heading. The user checks the
+session, signs in with MFA again, and observes the retained server state.
+An uncertain sign-out leaves private UI hidden and offers sign-out retry
+only. No automatic mutation replay occurs.
+
+Revocation is observed at the next private request; this does not prove
+instant remote-session updates or safe account changes in tabs sharing a
+cookie jar. Before public mounting, bind every private browser operation
+to the verified session/account expectation and verify same-cookie-jar
+switching separately.

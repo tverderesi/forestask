@@ -78,6 +78,69 @@ describe("fresh account rehearsal", () => {
     });
   });
 
+  it("hides an expired account, focuses reconnect, and requires fresh reads without replay", async () => {
+    const snapshot = (title: string) => Response.json({ assignments: [
+      { id: "same", title, version: 1, completedAt: null, subject: "", due: null },
+    ], xp: 0, trees: 0 });
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session(true, true)))
+      .mockResolvedValueOnce(snapshot("Old private assignment"))
+      .mockResolvedValueOnce(Response.json({ version: 0, plots: [] }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(Response.json(null))
+      .mockResolvedValueOnce(Response.json({ twoFactorRedirect: true }))
+      .mockResolvedValueOnce(success())
+      .mockResolvedValueOnce(Response.json(session(true, true)))
+      .mockResolvedValueOnce(snapshot("Fresh server assignment"))
+      .mockResolvedValueOnce(Response.json({ version: 0, plots: [] }));
+    vi.stubGlobal("fetch", send);
+    const user = userEvent.setup();
+    render(<AccountFixturePage service={createAccountService(origin)} />);
+    await screen.findByText("Old private assignment");
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    const reconnect = await screen.findByRole("heading", { name: "Sign in again and complete your second factor." });
+    expect(reconnect).toHaveFocus();
+    expect(screen.queryByText("Old private assignment")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Complete" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Check session again" }));
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Old private assignment")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Check session again" }));
+    await screen.findByRole("heading", { name: "Sign in" });
+    await user.type(screen.getByLabelText("Email"), "student@example.test");
+    await user.type(screen.getByLabelText("Password"), "fictional password 123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("heading", { name: "Authenticator code" });
+    expect(screen.queryByText("Fresh server assignment")).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Authenticator code" }), "123456");
+    await user.click(screen.getByRole("button", { name: "Verify" }));
+    await screen.findByText("Fresh server assignment");
+    expect(screen.queryByText("Old private assignment")).not.toBeInTheDocument();
+    expect(send.mock.calls.filter(([, init]) => init?.method === "PATCH")).toHaveLength(1);
+  });
+
+  it("never resumes a hidden account after uncertain sign-out; permits sign-out retry only", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(session(true, true)))
+      .mockResolvedValueOnce(Response.json({ assignments: [], xp: 0, trees: 0 }))
+      .mockResolvedValueOnce(Response.json({ version: 0, plots: [] }))
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(success());
+    vi.stubGlobal("fetch", send);
+    const user = userEvent.setup();
+    render(<AccountFixturePage service={createAccountService(origin)} />);
+    await screen.findByText("No assignments");
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await screen.findByRole("heading", { name: "Private progress hidden. Sign-out must be confirmed." });
+    await screen.findByRole("alert");
+    expect(screen.queryByText("No assignments")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check session again" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(send.mock.calls.filter(([url]) => url === "/api/auth/sign-out")).toHaveLength(2);
+  });
+
   it("requires server-owned student membership and per-session MFA", async () => {
     const service = createAccountService(origin, vi.fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json(session(true, false)))

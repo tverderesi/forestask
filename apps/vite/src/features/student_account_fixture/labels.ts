@@ -11,7 +11,7 @@ const en = {
   secret: "Manual authenticator key", recoveryCodes: "Save these single-use recovery codes somewhere safe before continuing.",
   code: "Authenticator code", backupCode: "Recovery code", verify: "Verify", useRecovery: "Use a recovery code",
   useAuthenticator: "Use an authenticator code", signedIn: "Account verified", signout: "Sign out",
-  reconnect: "Sign in again and complete your second factor.", error: "Could not complete the request. Check your details and try again.",
+  reconnect: "Sign in again and complete your second factor.", signoutPending: "Private progress hidden. Sign-out must be confirmed.", error: "Could not complete the request. Check your details and try again.",
   loading: "Checking account…", retry: "Check session again", back: "Back to sign in",
 };
 export const accountLabels = {
@@ -29,7 +29,7 @@ export const accountLabels = {
     secret: "Chave manual do autenticador", recoveryCodes: "Guarde estes códigos de recuperação de uso único antes de continuar.",
     code: "Código do autenticador", backupCode: "Código de recuperação", verify: "Verificar", useRecovery: "Usar código de recuperação",
     useAuthenticator: "Usar código do autenticador", signedIn: "Conta verificada", signout: "Sair",
-    reconnect: "Entre novamente e conclua o segundo fator.", error: "Não foi possível concluir. Confira os dados e tente novamente.",
+    reconnect: "Entre novamente e conclua o segundo fator.", signoutPending: "Progresso privado oculto. É necessário confirmar a saída.", error: "Não foi possível concluir. Confira os dados e tente novamente.",
     loading: "Verificando conta…", retry: "Verificar sessão novamente", back: "Voltar para entrar",
   },
   es: {
@@ -45,7 +45,7 @@ export const accountLabels = {
     secret: "Clave manual del autenticador", recoveryCodes: "Guarda estos códigos de recuperación de un solo uso antes de continuar.",
     code: "Código del autenticador", backupCode: "Código de recuperación", verify: "Verificar", useRecovery: "Usar código de recuperación",
     useAuthenticator: "Usar código del autenticador", signedIn: "Cuenta verificada", signout: "Cerrar sesión",
-    reconnect: "Inicia sesión otra vez y completa el segundo factor.", error: "No se pudo completar. Comprueba los datos e inténtalo de nuevo.",
+    reconnect: "Inicia sesión otra vez y completa el segundo factor.", signoutPending: "Progreso privado oculto. Debes confirmar el cierre de sesión.", error: "No se pudo completar. Comprueba los datos e inténtalo de nuevo.",
     loading: "Comprobando cuenta…", retry: "Volver a comprobar sesión", back: "Volver al inicio de sesión",
   },
 } satisfies Record<"en" | "pt-BR" | "es", typeof en>;
