@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer, request as httpsRequest } from "node:https";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { MongoClient } from "mongodb";
+import mongoose from "mongoose";
+import { authDatabaseName, createMongoPasswordAuth, requiredAuthIndexes } from "../auth";
+import { createCookieProgressFixture } from "../progress";
+import { browserFixtureConfig } from "../../student_progress_write_fixture/__tests__/fixture-browser-proof";
+
+const config = browserFixtureConfig(process.env);
+const entry = "/e2e/student-account-fixture.html";
+const assignments = "/student/progress/assignments";
+const password = "Synthetic fixture password 123";
+const replacement = "Synthetic replacement password 456";
+
+function totp(secret: string) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  assert.match(secret, /^[A-Z2-7]+$/);
+  const bits = [...secret].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  return String((digest.readUInt32BE(digest[digest.length - 1] & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+// The Playwright dependency is deliberately external to the app. The existing
+// CI browser harness installs its pinned version in a disposable directory.
+type Locator = {
+  fill(value: string): Promise<void>;
+  click(): Promise<void>;
+  waitFor(options?: { state: "visible" | "hidden" }): Promise<void>;
+  textContent(): Promise<string | null>;
+  first(): Locator;
+};
+type Page = {
+  goto(url: string): Promise<unknown>;
+  reload(): Promise<unknown>;
+  url(): string;
+  locator(selector: string): Locator;
+  getByRole(role: string, options?: { name?: string; exact?: boolean }): Locator;
+  getByLabel(name: string, options?: { exact?: boolean }): Locator;
+  getByText(text: string, options?: { exact?: boolean }): Locator;
+  evaluate<T, U>(fn: (arg: U) => T | Promise<T>, arg: U): Promise<T>;
+};
+type BrowserContext = {
+  newPage(): Promise<Page>;
+  route(pattern: string, handler: (route: { request(): { url(): string }; abort(): Promise<void>; continue(): Promise<void> }) => Promise<void>): Promise<void>;
+  cookies(): Promise<Array<{ name: string; value: string; secure: boolean; httpOnly: boolean; sameSite: string }>>;
+};
+type Browser = {
+  newContext(options: { ignoreHTTPSErrors: boolean; serviceWorkers: "block" }): Promise<BrowserContext>;
+  close(): Promise<void>;
+};
+
+test("actual HTTPS browser accounts isolate cookie-authorized progress and revoke sessions", { skip: !config, timeout: 120_000 }, async () => {
+  assert.ok(config);
+  const mongoPort = Number(process.env.MIGRATION_REHEARSAL_PORT);
+  assert.ok(Number.isSafeInteger(mongoPort) && mongoPort >= 1024 && mongoPort <= 65535);
+  const uri = `mongodb://127.0.0.1:${mongoPort}/?directConnection=true`;
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  const progressClient = new mongoose.mongo.MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  const work = mkdtempSync(join(tmpdir(), "forestask-account-tls-"));
+  const mail = new Map<string, { verification?: string; reset?: string }>();
+  const fixtureSuffix = randomUUID();
+  let origin = "";
+  let auth: Awaited<ReturnType<typeof createMongoPasswordAuth>>;
+  let progress: Awaited<ReturnType<typeof createCookieProgressFixture>>;
+  let browser: Browser | undefined;
+  const errors: string[] = [];
+  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1",
+    "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", join(work, "key.pem"), "-out", join(work, "cert.pem")], { stdio: "ignore" });
+  const server = createServer({ key: readFileSync(join(work, "key.pem")), cert: readFileSync(join(work, "cert.pem")) }, async (req, res) => {
+    try {
+      const url = new URL(req.url ?? "/", origin);
+      if (url.origin !== origin || req.headers.host !== new URL(origin).host) {
+        res.writeHead(403).end(); return;
+      }
+      if (url.pathname.startsWith("/api/auth/")) {
+        const headers = new Headers();
+        for (const name of ["cookie", "origin", "content-type", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "referer"]) {
+          const value = req.headers[name];
+          if (typeof value === "string") headers.set(name, value);
+        }
+        // Reject any caller-supplied forwarded identity: only the trusted
+        // loopback transport provides the fixture rate-limit address.
+        headers.set("x-forestask-verified-client-ip", "127.0.0.1");
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 16_384) { res.writeHead(413).end(); return; }
+        }
+        const response = await auth.handler(new Request(url, { method: req.method, headers, body: body || undefined }));
+        for (const [name, value] of response.headers) if (name !== "set-cookie") res.setHeader(name, value);
+        res.setHeader("Cache-Control", "no-store");
+        if (response.headers.getSetCookie().length) res.setHeader("Set-Cookie", response.headers.getSetCookie());
+        res.writeHead(response.status).end(Buffer.from(await response.arrayBuffer()));
+      } else if (url.pathname.startsWith("/student/progress/")) {
+        await progress(req, res);
+      } else if (req.method === "GET") {
+        // Proxy only the disposable Vite development server. Never forward
+        // browser cookies, auth headers, or the request's origin to Vite.
+        const upstream = await fetch(`http://127.0.0.1:${config.port}${url.pathname}${url.search}`, { redirect: "error" });
+        res.writeHead(upstream.status, { "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream", "Cache-Control": "no-store" })
+          .end(Buffer.from(await upstream.arrayBuffer()));
+      } else res.writeHead(405).end();
+    } catch {
+      // No credentials, link tokens, or account information in test logs.
+      errors.push("fixture request failed");
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    }
+  });
+  try {
+    await Promise.all([client.connect(), progressClient.connect()]);
+    assert.equal((await client.db("admin").command({ hello: 1 })).setName, "forestask-migration-ci");
+    const db = client.db(authDatabaseName);
+    // CI already ran the synthetic password auth proof. Use unique test names;
+    // do not drop or modify its existing accounts. Refuse unexpected user data.
+    for (const user of await db.collection("user").find({}, { projection: { email: 1 } }).toArray()) {
+      assert.match(user.email, /@example\.test$/);
+    }
+    for (const index of requiredAuthIndexes) {
+      if (!(await db.listCollections({ name: index.collection }).hasNext())) {
+        await db.collection(index.collection).createIndex(index.keys, { name: index.name, unique: true });
+      }
+    }
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    origin = `https://127.0.0.1:${address.port}`;
+    const capture = (kind: "verification" | "reset") => async ({ user, url }: { user: { email: string }; url: string }) => {
+      assert.match(user.email, /@example\.test$/);
+      assert.equal(new URL(url).origin, origin);
+      mail.set(user.email, { ...mail.get(user.email), [kind]: url });
+    };
+    auth = await createMongoPasswordAuth(client, { baseURL: origin, secret: randomBytes(32).toString("hex"),
+      sendVerification: capture("verification"), sendReset: capture("reset") });
+    const contents = progressClient.db("forestask_progress_fixture_" + randomUUID().replaceAll("-", ""));
+    assert.deepEqual(await contents.listCollections().toArray(), []);
+    progress = await createCookieProgressFixture(contents, auth, origin);
+    const { chromium } = createRequire(join(config.tools, "package.json"))("playwright-core") as {
+      chromium: { launch(options: { executablePath: string }): Promise<Browser> };
+    };
+    browser = await chromium.launch({ executablePath: config.executable });
+    async function open() {
+      const context = await browser!.newContext({ ignoreHTTPSErrors: true, serviceWorkers: "block" });
+      await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      const page = await context.newPage();
+      await page.goto(origin + entry);
+      return { context, page };
+    }
+    const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+    const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+    const login = async (page: Page, email: string, pass: string) => {
+      await heading(page, "Sign in").waitFor();
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(pass);
+      await button(page, "Sign in").click();
+    };
+    const request = (page: Page, method: string, path: string, body?: object) => page.evaluate(async ({ method, path, body }) => {
+      const r = await fetch(path, { method, credentials: "same-origin", cache: "no-store",
+        headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+      return { status: r.status, cache: r.headers.get("cache-control"), data: await r.json() };
+    }, { method, path, body });
+    const assertPrivate = async (page: Page) => {
+      await heading(page, "Account verified").waitFor();
+      assert.equal((await request(page, "GET", assignments)).status, 200);
+      assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length], null), [0, 0]);
+    };
+    async function createStudent(label: string) {
+      const { context, page } = await open();
+      const email = `${label}-${fixtureSuffix}@example.test`;
+      await heading(page, "Sign in").waitFor();
+      await button(page, "Create account").click();
+      await page.getByLabel("Name", { exact: true }).fill("Synthetic " + label);
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await button(page, "Create account").click();
+      await heading(page, "Check your email to verify your address, then sign in.").waitFor();
+      assert.equal((await request(page, "GET", assignments)).status, 401);
+      const verify = mail.get(email)?.verification;
+      assert.ok(verify);
+      await page.goto(verify);
+      await page.goto(origin + entry);
+      await login(page, email, password);
+      await heading(page, "Set up your authenticator").waitFor();
+      assert.equal((await request(page, "GET", assignments)).status, 401);
+      await page.getByLabel("Password", { exact: true }).fill(password);
+      await button(page, "Set up your authenticator").click();
+      await page.locator("section code").first().waitFor();
+      const secret = await page.locator("section code").first().textContent();
+      const recovery = await page.locator("section ul li code").first().textContent();
+      assert.ok(secret && recovery);
+      await page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(totp(secret));
+      await button(page, "Verify").click();
+      await assertPrivate(page);
+      await page.locator("section ul li code").first().waitFor({ state: "hidden" });
+      const cookies = await context.cookies();
+      assert.ok(cookies.some(c => c.name.includes("session_token") && c.secure && c.httpOnly && c.sameSite === "Lax"));
+      return { context, page, email, secret, recovery };
+    }
+    const a = await createStudent("alice");
+    assert.deepEqual((await request(a.page, "GET", assignments)).data, { assignments: [], xp: 0, trees: 0 });
+    assert.equal((await request(a.page, "POST", assignments, { id: "same-id", title: "Alice private fixture" })).status, 201);
+    await a.page.reload();
+    await a.page.getByText("Alice private fixture", { exact: true }).waitFor();
+    await button(a.page, "Complete").click();
+    await a.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    const b = await createStudent("bob");
+    assert.deepEqual((await request(b.page, "GET", assignments)).data, { assignments: [], xp: 0, trees: 0 });
+    assert.equal((await request(b.page, "POST", assignments, { id: "same-id", title: "Bob private fixture" })).status, 201);
+    await b.page.reload();
+    await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
+    await b.page.getByText("Alice private fixture", { exact: true }).waitFor({ state: "hidden" });
+    // Use the actual browser session cookie against the TLS fixture with a
+    // wrong Origin. The self-signed certificate is trusted only for this request.
+    const cookie = (await a.context.cookies()).map(c => c.name + "=" + c.value).join("; ");
+    const wrongOrigin = await new Promise<number>((resolve, reject) => {
+      const r = httpsRequest(origin + assignments, { method: "POST", ca: readFileSync(join(work, "cert.pem")),
+        headers: { Cookie: cookie, Origin: "https://foreign.example.test", "Content-Type": "application/json" } },
+        response => { response.resume(); resolve(response.statusCode ?? 0); });
+      r.on("error", reject);
+      r.end(JSON.stringify({ id: "forbidden", title: "No" }));
+    });
+    assert.equal(wrongOrigin, 403);
+    assert.equal((await request(a.page, "POST", assignments, { id: "bad", title: "No", ownerId: "forged" })).status, 400);
+    // All fixture contexts share the actual loopback IP. Respect the library's
+    // 10-second factor rate-limit window rather than spoofing client IPs.
+    await delay(11_000);
+    await button(a.page, "Sign out").click();
+    await heading(a.page, "Sign in").waitFor();
+    assert.equal((await request(a.page, "GET", assignments)).status, 401);
+    await login(a.page, a.email, password);
+    await heading(a.page, "Authenticator code").waitFor();
+    await a.page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(String((Number(totp(a.secret)) + 1) % 1000000).padStart(6, "0"));
+    await button(a.page, "Verify").click();
+    await a.page.getByRole("alert").waitFor();
+    assert.equal((await request(a.page, "GET", assignments)).status, 401);
+    await a.page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(totp(a.secret));
+    await button(a.page, "Verify").click();
+    await assertPrivate(a.page);
+    const recovery = await open();
+    await login(recovery.page, a.email, password);
+    await button(recovery.page, "Use a recovery code").click();
+    await recovery.page.getByRole("textbox", { name: "Recovery code", exact: true }).fill(a.recovery);
+    await button(recovery.page, "Verify").click();
+    await assertPrivate(recovery.page);
+    const replay = await open();
+    await login(replay.page, a.email, password);
+    await button(replay.page, "Use a recovery code").click();
+    await replay.page.getByRole("textbox", { name: "Recovery code", exact: true }).fill(a.recovery);
+    await button(replay.page, "Verify").click();
+    await replay.page.getByRole("alert").waitFor();
+    assert.equal((await request(replay.page, "GET", assignments)).status, 401);
+    await delay(11_000);
+    const reset = await open();
+    await button(reset.page, "Forgot password").click();
+    await reset.page.getByLabel("Email", { exact: true }).fill(a.email);
+    await button(reset.page, "Forgot password").click();
+    await heading(reset.page, "If the account exists, a reset email will arrive.").waitFor();
+    const link = mail.get(a.email)?.reset;
+    assert.ok(link);
+    await reset.page.goto(link);
+    await heading(reset.page, "Set new password").waitFor();
+    assert.equal(new URL(reset.page.url()).search, "");
+    await reset.page.getByLabel("Password", { exact: true }).fill(replacement);
+    await button(reset.page, "Set new password").click();
+    await heading(reset.page, "Password changed. Sign in with your password and second factor.").waitFor();
+    for (const page of [a.page, recovery.page]) assert.equal((await request(page, "GET", assignments)).status, 401);
+    await button(reset.page, "Back to sign in").click();
+    await login(reset.page, a.email, replacement);
+    await heading(reset.page, "Authenticator code").waitFor();
+    assert.equal((await request(reset.page, "GET", assignments)).status, 401);
+    await reset.page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(totp(a.secret));
+    await button(reset.page, "Verify").click();
+    await assertPrivate(reset.page);
+    await reset.page.getByText("Alice private fixture", { exact: true }).waitFor();
+    await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
+    assert.equal((await request(b.page, "GET", assignments)).status, 200);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections();
+    if (server.listening) await new Promise<void>(resolve => server.close(() => resolve()));
+    await Promise.all([client.close(), progressClient.close()]);
+    rmSync(work, { recursive: true, force: true });
+  }
+});

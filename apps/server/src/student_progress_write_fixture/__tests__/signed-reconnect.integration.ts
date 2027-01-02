@@ -1,3 +1,4 @@
+import "../../student_password_auth/__tests__/browser-rehearsal.integration";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, randomUUID, type KeyObject } from "node:crypto";
 import { createRequire } from "node:module";
