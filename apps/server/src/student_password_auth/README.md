@@ -18,7 +18,7 @@ Follow the [shared verification guide](https://github.com/tverderesi/arch_docs/b
 | Private account authorization | `resolvePasswordStudent` | Only an active server-owned student role, verified email and MFA-verified session maps to an immutable account ID. No request-body identity, token in local storage, or legacy GraphQL role inference. | Session journey checks that denied and revoked sessions return null, and successful devices share the same internal account while a second student has a distinct account. |
 | Same-origin private progress fixture | Cookie session, branded student principal and separate disposable Mongo progress store | Verify session and membership on every operation; a non-secret exact session-record-ID precondition must match the same cookie-authenticated principal before accessing progress. No bearer/owner injection, cross-origin writes, or cross-site fetches. | Actual loopback HTTP with two synthetic owners, two devices, denial before MFA, foreign origin denial, owner isolation, missing/mismatched session expectation, stale version conflicts, reset and sign-out revocation. |
 | Local HTTPS browser rehearsal | Real Chromium cookies, verified loopback ingress, isolated auth/progress Mongo stores | Private access is denied before MFA; no cookie/token in script storage, owner isolation and revocation through actual TLS. | `browser-rehearsal.integration.ts` drives real localized UI entry, two accounts, reload, completion, wrong-origin mutation, sign-out, invalid TOTP, recovery replay and reset. |
-| Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/rate-limit/factor-owner indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies one durable factor per owner after concurrent enrolment, no external service. |
+| Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/credential-account/rate-limit/factor-owner indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies one durable factor per owner after concurrent enrolment, no external service. |
 
 The account surface deliberately denies authenticator disabling, seed retrieval,
 backup-code regeneration, and unrelated auth endpoints until those recovery
@@ -66,17 +66,33 @@ verification/reset email sender, exact HTTPS same-origin routing, verified
 client IP at the trusted ingress (strip incoming copies of the internal
 header before setting it), and an account-retention/backup and recovery policy.
 Repeat the cookie/CSRF and private progress checks through the eventual deployed
-transport; a factor verification or password sign-in already in flight across a reset
-remains a launch gate, as do simultaneous pending enrollment replacement versus
-confirmation, sanitized operational logging, callback failure/transaction recovery
-and production rate limits.
+transport; initial password proof/challenge binding, simultaneous pending
+enrollment replacement versus confirmation, sanitized operational logging,
+callback failure/transaction recovery and production rate limits remain launch
+gates. Resets do not promise cancellation of private writes already admitted.
 The completed-reset callback clears only verification rows matching the verified
 user ID and the library’s `2fa-` challenge prefix. It runs after the library’s
 password/session transaction, not atomically with every authentication operation.
 The fixture checks concurrent reuse of one pending challenge, the same backup
 code on distinct challenges, and a single reset token; it also checks that a
 pre-reset unfinished challenge cannot grant access after the reset completes,
-while another owner's session and challenge survive. The unique factor-owner
+while another owner's session and challenge survive. When a factor request is
+already in flight, the credential account now has an opaque revision created
+with the account and rotated by the password update hook in the same database
+write as the password. The factor middleware snapshots the revision using the
+library's authoritative session or signed pending challenge; the library still
+verifies and consumes the factor. A mismatch after verification denies the
+new session, and every private principal resolution rereads the current
+credential revision. A factor request that captured the old credential revision cannot create
+usable private access after a completed credential update, even if session
+creation was paused until after reset. The synthetic race test holds that
+precise library boundary and asserts denied private access.
+
+This is not a claim of complete reset serialization. A password sign-in
+already in flight before the reset may still issue a new pending challenge;
+the initial credential proof and challenge lifecycle need separate binding.
+A first-enrollment replacement racing confirmation and the post-reset
+challenge-cleanup failure/recovery path remain launch gates. The unique factor-owner
 index prevents duplicate factor records; it does not serialize every
 enrollment operation. The loopback test respects the factor rate-limit window with
 its shared IP and does not spoof client IPs.

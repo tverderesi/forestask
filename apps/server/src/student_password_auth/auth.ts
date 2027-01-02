@@ -1,5 +1,6 @@
-import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { randomUUID } from "node:crypto";
+import { betterAuth, type BetterAuthOptions, type DBAdapter } from "better-auth";
+import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import type { Db, MongoClient } from "mongodb";
@@ -26,6 +27,21 @@ const supportedPaths = new Set([
 ]);
 const factorPaths = new Set(["/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
 
+// The revision changes in the same database update as the credential password.
+// It is a non-secret equality marker, never a credential or owner lookup key.
+async function credentialRevision<T extends BetterAuthOptions>(adapter: DBAdapter<T>, userId: string) {
+  const row = await adapter.findOne<{ credentialRevision?: unknown }>({
+    model: "account",
+    where: [
+      { field: "userId", value: userId },
+      { field: "accountId", value: userId },
+      { field: "providerId", value: "credential" },
+    ],
+  });
+  return typeof row?.credentialRevision === "string" && row.credentialRevision
+    ? row.credentialRevision : null;
+}
+
 /** Unmounted account candidate; caller supplies a dedicated datastore/mail transport. */
 export function createPasswordAuth(options: PasswordAuthOptions) {
   const origin = new URL(options.baseURL);
@@ -34,6 +50,7 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
     throw new Error("Forestask account auth requires a configured HTTPS origin and secret.");
   }
 
+  const factorProof = new WeakMap<Request, { owner: string; revision: string }>();
   const auth = betterAuth({
     appName: "Forestask",
     baseURL: origin.origin,
@@ -75,12 +92,28 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
         membershipActive: { type: "boolean", input: false, defaultValue: true },
       },
     },
+    account: {
+      additionalFields: {
+        credentialRevision: { type: "string", required: false, input: false, returned: false },
+      },
+    },
+    databaseHooks: {
+      account: {
+        create: { before: async (account) => {
+          if (account.providerId === "credential") return { data: { credentialRevision: randomUUID() } };
+        } },
+        update: { before: async (account) => {
+          if (typeof account.password === "string") return { data: { credentialRevision: randomUUID() } };
+        } },
+      },
+    },
     session: {
       expiresIn: 8 * 3600,
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
       additionalFields: {
         mfaVerified: { type: "boolean", input: false, defaultValue: false },
+        mfaCredentialRevision: { type: "string", input: false, required: false },
       },
     },
     // The future HTTP host MUST strip untrusted copies of this header and set
@@ -96,6 +129,21 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
         if (factorPaths.has(ctx.path) && ctx.body?.trustDevice === true) {
           throw new APIError("BAD_REQUEST", { message: "Trusted-device bypass is disabled." });
         }
+        if (factorPaths.has(ctx.path)) {
+          // Read the trusted current session or library-signed pending
+          // challenge only to snapshot the credential generation. The
+          // library must still authorize and consume the factor itself.
+          const existing = await getAuthoritativeSessionFromCtx(ctx);
+          const signed = !existing && await ctx.getSignedCookie(
+            ctx.context.createAuthCookie("two_factor").name, ctx.context.secret);
+          const pending = signed ? await ctx.context.internalAdapter.findVerificationValue(signed) : null;
+          const owner = existing?.user.id ?? pending?.value;
+          const revision = owner ? await credentialRevision(ctx.context.adapter, owner) : null;
+          if (!ctx.request || !owner || !revision) {
+            throw new APIError("UNAUTHORIZED", { message: "Sign in again to verify this account." });
+          }
+          factorProof.set(ctx.request, { owner, revision });
+        }
       }),
       after: createAuthMiddleware(async (ctx) => {
         if (!factorPaths.has(ctx.path)) return;
@@ -104,7 +152,17 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
         // database write fails the default false gate still rejects access.
         const verified = ctx.context.newSession;
         if (verified?.user.twoFactorEnabled === true && verified.session) {
-          await ctx.context.internalAdapter.updateSession(verified.session.token, { mfaVerified: true });
+          const proof = ctx.request && factorProof.get(ctx.request);
+          if (!proof || proof.owner !== verified.user.id ||
+              await credentialRevision(ctx.context.adapter, proof.owner) !== proof.revision) {
+            await ctx.context.internalAdapter.deleteSession(verified.session.token);
+            throw new APIError("UNAUTHORIZED", { message: "Sign in again to verify this account." });
+          }
+          // A reset may race even this write. The private principal resolver
+          // independently checks the durable revision on every access.
+          await ctx.context.internalAdapter.updateSession(verified.session.token, {
+            mfaVerified: true, mfaCredentialRevision: proof.revision,
+          });
         }
       }),
     },
@@ -117,6 +175,7 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
 export const requiredAuthIndexes = [
   { collection: "user", keys: { email: 1 }, name: "forestask_email_unique" },
   { collection: "session", keys: { token: 1 }, name: "forestask_session_unique" },
+  { collection: "account", keys: { userId: 1, accountId: 1, providerId: 1 }, name: "forestask_credential_account_unique" },
   { collection: "rateLimit", keys: { key: 1 }, name: "forestask_rate_limit_unique" },
   { collection: "twoFactor", keys: { userId: 1 }, name: "forestask_factor_owner_unique" },
 ] as const;
@@ -146,6 +205,8 @@ async function verifiedPasswordSession(auth: PasswordAuth, headers: Headers) {
   if (!session || session.user.emailVerified !== true || session.user.twoFactorEnabled !== true ||
       session.session.mfaVerified !== true || session.user.role !== "student" ||
       session.user.membershipActive !== true) return null;
+  const revision = await credentialRevision((await auth.$context).adapter, session.user.id);
+  if (!revision || session.session.mfaCredentialRevision !== revision) return null;
   return session;
 }
 export async function resolvePasswordStudent(auth: PasswordAuth, headers: Headers) {
