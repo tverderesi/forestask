@@ -32,8 +32,8 @@ function currentTotp(uri: string) {
 type Auth = ReturnType<typeof createPasswordAuth>;
 async function journey(auth: Auth, verificationMail: string[], resetMail: string[], progressURL?: string) {
   let sequence = 0;
-  const browser = () => {
-    const cookies = new Map<string, string>();
+  const browser = (initial?: ReadonlyMap<string, string>) => {
+    const cookies = new Map<string, string>(initial);
     const address = `192.0.2.${++sequence}`;
     const headers = () => new Headers({
       origin: baseURL, cookie: [...cookies].map(([key, value]) => `${key}=${value}`).join("; "),
@@ -65,7 +65,7 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
       assert.equal(response.headers.get("www-authenticate"), null);
       return { status: response.status, data: await response.json() };
     }
-    return { request, progress, student: () => resolvePasswordStudent(auth, headers()) };
+    return { request, progress, fork: () => browser(cookies), student: () => resolvePasswordStudent(auth, headers()) };
   };
   const first = browser(), sibling = browser();
   const identity = { name: "Synthetic Student", email: "student@example.test", password: dummyPassword };
@@ -133,6 +133,17 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.deepEqual(await secondDevice.student(), owner);
   if (progressURL) assert.equal((await secondDevice.progress()).data.xp, 100);
 
+  // Two independent clients replaying the same signed pending challenge do
+  // not get two verified sessions from a single challenge token.
+  const challengeAgent = browser();
+  assert.equal((await challengeAgent.request("/sign-in/email", login)).data.twoFactorRedirect, true);
+  const challengeCopies = [challengeAgent, challengeAgent.fork()];
+  const code = currentTotp(uri);
+  const factorResults = await Promise.all(challengeCopies.map((agent) =>
+    agent.request("/two-factor/verify-totp", { code })));
+  assert.equal(factorResults.filter(({ status }) => status === 200).length, 1);
+  assert.equal((await Promise.all(challengeCopies.map((agent) => agent.student()))).filter(Boolean).length, 1);
+
   const recoveryDevice = browser();
   assert.equal((await recoveryDevice.request("/sign-in/email", login)).data.twoFactorRedirect, true);
   assert.equal((await recoveryDevice.request("/two-factor/verify-backup-code", { code: backup })).status, 200);
@@ -142,6 +153,51 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.notEqual((await replay.request("/two-factor/verify-backup-code", { code: backup })).status, 200);
   assert.equal(await replay.student(), null);
 
+  // Concurrent use of the same recovery code on separate password challenges
+  // must never establish two private sessions.
+  const simultaneousRecovery = [browser(), browser()];
+  for (const agent of simultaneousRecovery) {
+    assert.equal((await agent.request("/sign-in/email", login)).data.twoFactorRedirect, true);
+  }
+  const recoveryResults = await Promise.all(simultaneousRecovery.map((agent) =>
+    agent.request("/two-factor/verify-backup-code", { code: enrollment.data.backupCodes[1] })));
+  assert.equal(recoveryResults.filter(({ status }) => status === 200).length, 1);
+  assert.equal((await Promise.all(simultaneousRecovery.map((agent) => agent.student()))).filter(Boolean).length, 1);
+
+  const other = browser();
+  const otherEmail = "other-student@example.test";
+  assert.equal((await other.request("/sign-up/email", { name: "Other Student", email: otherEmail, password: dummyPassword })).status, 200);
+  const otherLink = new URL(verificationMail[1]);
+  assert.equal((await other.request(otherLink.pathname.slice("/api/auth".length) + otherLink.search)).status, 302);
+  const otherLogin = { email: otherEmail, password: dummyPassword };
+  assert.equal((await other.request("/sign-in/email", otherLogin)).status, 200);
+  const otherSibling = browser();
+  assert.equal((await otherSibling.request("/sign-in/email", otherLogin)).status, 200);
+  // Mongo's unique factor-owner index prevents duplicate durable factor rows
+  // during simultaneous first enrolment. Before confirmation a later begin
+  // may replace the pending seed; only the currently stored seed can verify.
+  const enrollments = progressURL
+    ? await Promise.all([other, otherSibling].map((agent) => agent.request("/two-factor/enable", { password: dummyPassword })))
+    : [await other.request("/two-factor/enable", { password: dummyPassword })];
+  const enrollmentCandidates = enrollments.filter((result) => result.status === 200);
+  assert.ok(enrollmentCandidates.length >= 1);
+  let otherUri = "";
+  for (const candidate of enrollmentCandidates) {
+    const check = await other.request("/two-factor/verify-totp", { code: currentTotp(candidate.data.totpURI) });
+    if (check.status === 200) { otherUri = candidate.data.totpURI; break; }
+  }
+  assert.ok(otherUri);
+  const otherOwner = await other.student();
+  assert.ok(otherOwner);
+  assert.notEqual(otherOwner.accountId, owner.accountId);
+  assert.equal(await otherSibling.student(), null);
+  const otherChallenge = browser();
+  assert.equal((await otherChallenge.request("/sign-in/email", otherLogin)).data.twoFactorRedirect, true);
+
+  // A password reset is expected to invalidate unfinished password challenges
+  // as well as authenticated sessions.
+  const pendingChallenge = browser();
+  assert.equal((await pendingChallenge.request("/sign-in/email", login)).data.twoFactorRedirect, true);
   const reset = browser();
   assert.equal((await reset.request("/request-password-reset", { email: identity.email, redirectTo: `${baseURL}/reset` })).status, 200);
   assert.equal(resetMail.length, 1);
@@ -151,11 +207,19 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.equal(redirect.status, 302);
   const token = new URL(redirect.redirect!, baseURL).searchParams.get("token");
   assert.ok(token);
-  assert.equal((await reset.request("/reset-password", { token, newPassword })).status, 200);
-  for (const agent of [first, sibling, secondDevice, recoveryDevice]) {
+  const resetResults = await Promise.all([reset, browser()].map((agent) =>
+    agent.request("/reset-password", { token, newPassword })));
+  assert.equal(resetResults.filter(({ status }) => status === 200).length, 1, "reset token is single-use");
+  for (const agent of [first, sibling, secondDevice, recoveryDevice, ...challengeCopies, ...simultaneousRecovery]) {
     assert.equal(await agent.student(), null);
     if (progressURL) assert.equal((await agent.progress()).status, 401);
   }
+  const staleFactor = await pendingChallenge.request("/two-factor/verify-totp", { code: currentTotp(uri) });
+  assert.notEqual(staleFactor.status, 200, "a pre-reset password challenge must be rejected");
+  assert.equal(await pendingChallenge.student(), null);
+  assert.deepEqual(await other.student(), otherOwner, "another owner's active session survives");
+  assert.equal((await otherChallenge.request("/two-factor/verify-totp", { code: currentTotp(otherUri) })).status, 200);
+  assert.deepEqual(await otherChallenge.student(), otherOwner, "another owner's pending challenge survives");
   const afterReset = browser();
   assert.notEqual((await afterReset.request("/sign-in/email", login)).status, 200);
   const newLogin = await afterReset.request("/sign-in/email", { ...login, password: newPassword });
@@ -164,18 +228,6 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.equal((await afterReset.request("/two-factor/verify-totp", { code: currentTotp(uri) })).status, 200);
   assert.deepEqual(await afterReset.student(), owner);
 
-  const other = browser();
-  const otherEmail = "other-student@example.test";
-  assert.equal((await other.request("/sign-up/email", { name: "Other Student", email: otherEmail, password: dummyPassword })).status, 200);
-  const otherLink = new URL(verificationMail[1]);
-  assert.equal((await other.request(otherLink.pathname.slice("/api/auth".length) + otherLink.search)).status, 302);
-  assert.equal((await other.request("/sign-in/email", { email: otherEmail, password: dummyPassword })).status, 200);
-  const otherEnrollment = await other.request("/two-factor/enable", { password: dummyPassword });
-  assert.equal(otherEnrollment.status, 200);
-  assert.equal((await other.request("/two-factor/verify-totp", { code: currentTotp(otherEnrollment.data.totpURI) })).status, 200);
-  const otherOwner = await other.student();
-  assert.ok(otherOwner);
-  assert.notEqual(otherOwner.accountId, owner.accountId);
   if (progressURL) {
     assert.deepEqual(await other.progress(), { status: 200, data: { assignments: [], xp: 0, trees: 0 } });
     assert.equal((await other.progress("/shared", "PATCH", { expectedVersion: 2, type: "delete" })).status, 404);
@@ -223,9 +275,13 @@ test("same journey on the disposable Mongo replica set", { skip: !process.env.MI
     assert.deepEqual(await db.listCollections({}, { nameOnly: true }).toArray(), []);
     const mail = syntheticMail();
     await assert.rejects(createMongoPasswordAuth(client, mail.options));
-    for (const index of requiredAuthIndexes) {
+    for (const index of requiredAuthIndexes.filter(({ collection }) => collection !== "twoFactor")) {
       await db.collection(index.collection).createIndex(index.keys, { name: index.name, unique: true });
     }
+    await assert.rejects(createMongoPasswordAuth(client, mail.options), "factor owner index is mandatory");
+    const factorIndex = requiredAuthIndexes.find(({ collection }) => collection === "twoFactor");
+    assert.ok(factorIndex);
+    await db.collection(factorIndex.collection).createIndex(factorIndex.keys, { name: factorIndex.name, unique: true });
     const auth = await createMongoPasswordAuth(client, mail.options);
     const progressClient = new mongoose.mongo.MongoClient(
       `mongodb://127.0.0.1:${port}/?directConnection=true`, { serverSelectionTimeoutMS: 5000 },
@@ -250,6 +306,7 @@ test("same journey on the disposable Mongo replica set", { skip: !process.env.MI
       await progressClient.close();
     }
     assert.equal(await db.collection("user").countDocuments({ email: "student@example.test" }), 1);
+    assert.equal(await db.collection("twoFactor").countDocuments({}), 2, "one factor record per synthetic owner");
   } finally {
     await client.close();
   }
