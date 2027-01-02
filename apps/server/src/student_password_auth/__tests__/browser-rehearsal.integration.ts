@@ -47,6 +47,7 @@ type Locator = {
 type Page = {
   goto(url: string): Promise<unknown>;
   reload(): Promise<unknown>;
+  close(): Promise<void>;
   route(pattern: string, handler: (route: { abort(): Promise<void>; continue(): Promise<void> }) => Promise<void>): Promise<void>;
   url(): string;
   locator(selector: string): Locator;
@@ -356,6 +357,9 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(recovery.page, "Close profile").click();
     // Ensure Bob has the identical version before the cookie-switch check.
     assert.equal((await request(b.page, "PUT", profilePath, { expectedVersion: 1, profile: bobProfile })).status, 200);
+    // Retain Bob's cookies but release the unused renderer before the replay
+    // and reset contexts open. Reopening later still proves session survival.
+    await b.page.close();
     // A second independently authenticated browser for the SAME account sees
     // the current assignment and grove, not a new or guest workspace.
     await recovery.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
@@ -434,6 +438,8 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(reset.page, tree(next)).waitFor();
     assert.deepEqual((await request(reset.page, "GET", "/student/progress/grove")).data, moved);
     assert.deepEqual((await request(reset.page, "GET", assignments)).data.assignments.find((row: { id: string }) => row.id === created.id), updated);
+    b.page = await b.context.newPage();
+    await b.page.goto(origin + entry);
     await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
     assert.equal((await request(b.page, "GET", assignments)).status, 200);
     // Same browser cookie jar, two stale tabs and two accounts with the
@@ -444,6 +450,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     const bobBefore = (await request(b.page, "GET", assignments)).data;
     assert.equal(bobBefore.assignments[0].id, "same-id");
     assert.equal(bobBefore.assignments[0].version, 2);
+    await b.page.close();
     const staleWrite = await reset.context.newPage(), staleRead = await reset.context.newPage(), staleProfile = await reset.context.newPage();
     await staleWrite.goto(origin + entry);
     await staleWrite.getByText("Alice private fixture", { exact: true }).waitFor();
@@ -477,6 +484,10 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(staleProfile, "Save profile").click();
     await heading(staleProfile, "Sign in again and complete your second factor.").waitFor();
     await staleProfile.getByRole("heading", { name: "Your private profile" }).waitFor({ state: "hidden" });
+    await staleProfile.close();
+    b.page = await b.context.newPage();
+    await b.page.goto(origin + entry);
+    await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
     assert.deepEqual((await request(b.page, "GET", profilePath)).data, { version: 2, profile: bobProfile });
     await staleWrite.getByRole("listitem").filter({ hasText: "Alice private fixture" }).getByRole("button", { name: "Reopen", exact: true }).click();
     await heading(staleWrite, "Sign in again and complete your second factor.").waitFor();

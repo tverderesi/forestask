@@ -207,9 +207,61 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.equal(redirect.status, 302);
   const token = new URL(redirect.redirect!, baseURL).searchParams.get("token");
   assert.ok(token);
-  const resetResults = await Promise.all([reset, browser()].map((agent) =>
-    agent.request("/reset-password", { token, newPassword })));
-  assert.equal(resetResults.filter(({ status }) => status === 200).length, 1, "reset token is single-use");
+  // Deterministically hold session creation after the library has accepted
+  // and consumed a synthetically signed factor challenge.
+  const inflight = browser();
+  assert.equal((await inflight.request("/sign-in/email", login)).data.twoFactorRedirect, true);
+  const context = await auth.$context;
+  const adapter = context.internalAdapter;
+  const revision = async (userId: string) => {
+    const found = await context.adapter.findOne<{ credentialRevision?: string }>({
+      model: "account",
+      where: [{ field: "userId", value: userId }, { field: "accountId", value: userId },
+        { field: "providerId", value: "credential" }],
+    });
+    assert.ok(found?.credentialRevision);
+    return found.credentialRevision;
+  };
+  const previousRevision = await revision(owner.accountId);
+  assert.ok(otherOwner);
+  const otherRevision = await revision(otherOwner.accountId);
+  const createSession = adapter.createSession;
+  let entered!: () => void;
+  const atCreate = new Promise<void>((resolve) => { entered = resolve; });
+  let release!: () => void;
+  const continueCreate = new Promise<void>((resolve) => { release = resolve; });
+  let hold = true;
+  adapter.createSession = async (...args: Parameters<typeof createSession>) => {
+    if (hold && args[0] === owner.accountId) {
+      hold = false;
+      entered();
+      await continueCreate;
+    }
+    return createSession(...args);
+  };
+  const inflightVerification = inflight.request("/two-factor/verify-totp", { code: currentTotp(uri) });
+  let verificationSettled = false;
+  void inflightVerification.then(() => { verificationSettled = true; }, () => { verificationSettled = true; });
+  try {
+    const reached = await Promise.race([atCreate.then(() => true), inflightVerification.then(() => false)]);
+    assert.equal(reached, true, "fixture must reach accepted challenge before session creation");
+    assert.equal(verificationSettled, false);
+    const resetResults = await Promise.all([reset, browser()].map((agent) =>
+      agent.request("/reset-password", { token, newPassword })));
+    assert.equal(resetResults.filter(({ status }) => status === 200).length, 1, "reset token is single-use");
+  } finally {
+    release();
+    adapter.createSession = createSession;
+  }
+  const inflightResult = await inflightVerification;
+  assert.notEqual(await revision(owner.accountId), previousRevision);
+  assert.equal(await revision(otherOwner.accountId), otherRevision);
+  // The credential revision is durable and scoped to the reset owner.
+  // No usable private session may survive the reset.
+  assert.equal(inflightResult.status, 401, "in-flight factor is rejected after credential revision changes");
+  assert.equal(await inflight.student(), null);
+  if (progressURL) assert.equal((await inflight.progress()).status, 401);
+
   for (const agent of [first, sibling, secondDevice, recoveryDevice, ...challengeCopies, ...simultaneousRecovery]) {
     assert.equal(await agent.student(), null);
     if (progressURL) assert.equal((await agent.progress()).status, 401);
