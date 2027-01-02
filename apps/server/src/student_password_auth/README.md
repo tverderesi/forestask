@@ -16,6 +16,7 @@ Follow the [shared verification guide](https://github.com/tverderesi/arch_docs/b
 | Password sign-in / TOTP enrollment | Better Auth session + server-owned `mfaVerified` | Private access needs both verified email and a successful second-factor challenge for this exact session. Enrollment cannot elevate earlier password-only sessions. | Actual library handler, two pre-enrollment sessions, enrollment verification, trusted-device rejection, sibling denial, second-device challenge and invalid TOTP rejection. |
 | Recovery | Better Auth one-time backup codes and password-reset flow | A used backup code cannot be replayed; password reset revokes sessions and is not a 2FA bypass. | Login with recovery code, retry it, reset via captured email, re-authenticate with password + TOTP, sign out. |
 | Private account authorization | `resolvePasswordStudent` | Only an active server-owned student role, verified email and MFA-verified session maps to an immutable account ID. No request-body identity, token in local storage, or legacy GraphQL role inference. | Session journey checks that denied and revoked sessions return null, and successful devices share the same internal account while a second student has a distinct account. |
+| Same-origin private progress fixture | Cookie session, branded student principal and separate disposable Mongo progress store | Verify session and membership on every operation; no bearer/owner injection, cross-origin writes, or cross-site fetches. | Actual loopback HTTP with two synthetic owners, two devices, denial before MFA, foreign origin denial, owner isolation, stale version conflicts, reset and sign-out revocation. |
 | Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/rate-limit indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies persisted account count, no external service. |
 
 The account surface deliberately denies authenticator disabling, seed retrieval,
@@ -24,8 +25,7 @@ flows are explicitly designed. No trusted-device bypass in this first slice.
 An email-verified password session can enroll a factor but cannot access private
 progress. A successful TOTP or recovery-code challenge elevates only the new
 session; the role and membership are server-owned. Sessions expire after eight
-hours and are not extended by a cookie cache. The signed-in progress adapter,
-profile screens and transport remain to be wired.
+hours and are not extended by a cookie cache. The cookie-based progress fixture is now staged in `progress.ts`; localized profile and authentication screens remain to be wired.
 
 ## Checks and rollout boundary
 
@@ -37,7 +37,11 @@ corepack pnpm@8.15.9 --filter forestask-server exec \
 CI additionally runs this journey with the existing disposable loopback
 replica set (`MIGRATION_REHEARSAL_PORT`). The Mongo case verifies the exact
 fixture replica set name and requires an untouched auth database before any
-fixture index is created. No production URI, actual user, or real email is used.
+fixture index is created. A separate disposable progress database runs through
+the shared request validator and real Mongo owner-scoped store. Requests use
+synthetic cookies against loopback HTTP with the configured HTTPS Origin;
+this tests server authorization and CSRF rejection, not real-browser cookie
+or TLS behavior. No production URI, actual user, or real email is used.
 
 Before public enablement, provide a separate least-privilege auth datastore
 and pre-provision the unique indices, a strong managed secret, approved

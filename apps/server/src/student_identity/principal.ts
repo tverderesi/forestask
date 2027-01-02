@@ -3,7 +3,7 @@ const issuedPrincipals = new WeakSet<object>();
 const maximumLifetimeSeconds = 15 * 60;
 const maximumTokenLength = 8192;
 
-/** Produced only after verifying a signed access token and its live enrollment. */
+/** Produced only after verifying a credential and its live enrollment. */
 export type StudentPrincipal = Readonly<{
   accountId: string;
   role: "student";
@@ -137,17 +137,33 @@ export function createVerifiedRoleMembershipBoundary(dependencies: IdentityDepen
   };
 }
 
+function issueStudentPrincipal(accountId: string): StudentPrincipal {
+  const principal = Object.freeze({
+    accountId, role: "student" as const, [studentPrincipal]: true as const,
+  });
+  issuedPrincipals.add(principal);
+  return principal;
+}
+
+/** Trusted assembly supplies a verifier checking the current cookie session and membership.
+ * Never accept a verifier or principal from HTTP input.
+ */
+export function createCookieStudentIdentityBoundary(
+  verifySession: (headers: Headers) => Promise<{ readonly accountId: string } | null>,
+) {
+  return async (credential: unknown): Promise<StudentPrincipal | null> => {
+    if (!(credential instanceof Headers) || !credential.has("cookie")) return null;
+    const membership = await verifySession(credential);
+    return membership && isIdentifier(membership.accountId)
+      ? issueStudentPrincipal(membership.accountId) : null;
+  };
+}
+
 export function createStudentIdentityBoundary(dependencies: IdentityDependencies) {
   const resolveMembership = createVerifiedRoleMembershipBoundary(dependencies, "student");
   return async (accessToken: unknown): Promise<StudentPrincipal | null> => {
     const membership = await resolveMembership(accessToken);
     if (!membership) return null;
-    const principal = Object.freeze({
-      accountId: membership.accountId,
-      role: "student" as const,
-      [studentPrincipal]: true as const,
-    });
-    issuedPrincipals.add(principal);
-    return principal;
+    return issueStudentPrincipal(membership.accountId);
   };
 }

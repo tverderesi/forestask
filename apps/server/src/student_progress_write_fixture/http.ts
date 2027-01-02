@@ -6,14 +6,14 @@ import type { GroveMove } from "./grove-layout";
 type GroveReceipt = { version: number; plots: number[] };
 
 type Receipt = { id: string; version: number };
-type Progress = {
+type Progress<Credential> = {
   grove?: {
-    read: (token: string) => Promise<GroveReceipt>;
-    move: (token: string, move: GroveMove) => Promise<GroveReceipt>;
+    read: (token: Credential) => Promise<GroveReceipt>;
+    move: (token: Credential, move: GroveMove) => Promise<GroveReceipt>;
   };
-  list: (token: string) => Promise<ReturnType<typeof viewProgress>>;
-  create: (token: string, id: string, details: AssignmentDetails) => Promise<Receipt>;
-  change: (token: string, id: string, version: number, input: AssignmentChange) => Promise<Receipt>;
+  list: (token: Credential) => Promise<ReturnType<typeof viewProgress>>;
+  create: (token: Credential, id: string, details: AssignmentDetails) => Promise<Receipt>;
+  change: (token: Credential, id: string, version: number, input: AssignmentChange) => Promise<Receipt>;
 };
 type JsonObject = Record<string, unknown>;
 const maxBodyBytes = 4096;
@@ -97,13 +97,22 @@ const assignmentErrors = {
 } as const;
 
 // Private transport prototype only. Do not mount this in the legacy/public app.
-export function createFixtureWriteHandler(progress: Progress) {
+export function createFixtureWriteHandler(progress: Progress<string>) {
+  return createProgressWriteHandler(progress, bearer, true);
+}
+
+/** Reuse the exact validated request contract with a distinct server-side credential boundary. */
+export function createProgressWriteHandler<Credential>(
+  progress: Progress<Credential>,
+  credential: (req: IncomingMessage) => Credential,
+  bearerChallenge = false,
+) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Content-Type-Options", "nosniff");
     function send(status: number, data: object) {
-      if (status === 401) res.setHeader("WWW-Authenticate", "Bearer");
+      if (status === 401 && bearerChallenge) res.setHeader("WWW-Authenticate", "Bearer");
       res.writeHead(status).end(JSON.stringify(data));
     }
     try {
@@ -111,7 +120,7 @@ export function createFixtureWriteHandler(progress: Progress) {
       const item = new RegExp(`^${collectionPath}/([A-Za-z0-9_-]{1,64})$`).exec(url);
       const grove = url === grovePath ? progress.grove : undefined;
       if (url !== collectionPath && !item && !grove) fail(404, "NOT_FOUND");
-      const token = bearer(req);
+      const token = credential(req);
       if (grove && req.method === "GET") {
         send(200, await grove.read(token));
       } else if (grove && req.method === "PATCH") {

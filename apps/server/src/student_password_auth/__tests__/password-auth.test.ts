@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { test } from "node:test";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { randomUUID } from "node:crypto";
+import mongoose from "mongoose";
+import { createCookieProgressFixture } from "../progress";
 import { memoryAdapter } from "@better-auth/memory-adapter";
 import { MongoClient } from "mongodb";
 import { authDatabaseName, createMongoPasswordAuth, createPasswordAuth, requiredAuthIndexes, resolvePasswordStudent } from "../auth";
@@ -25,7 +30,7 @@ function currentTotp(uri: string) {
 }
 
 type Auth = ReturnType<typeof createPasswordAuth>;
-async function journey(auth: Auth, verificationMail: string[], resetMail: string[]) {
+async function journey(auth: Auth, verificationMail: string[], resetMail: string[], progressURL?: string) {
   let sequence = 0;
   const browser = () => {
     const cookies = new Map<string, string>();
@@ -47,7 +52,18 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
       const data = await response.json().catch(() => null);
       return { status: response.status, data, redirect: response.headers.get("location") };
     }
-    return { request, student: () => resolvePasswordStudent(auth, headers()) };
+    async function progress(path = "", method = "GET", body?: object, override?: Record<string, string>) {
+      assert.ok(progressURL);
+      const response = await fetch(progressURL + "/student/progress/assignments" + path, {
+        method, headers: { ...Object.fromEntries(headers()), "sec-fetch-site": "same-origin", ...override },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: "error",
+      });
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("www-authenticate"), null);
+      return { status: response.status, data: await response.json() };
+    }
+    return { request, progress, student: () => resolvePasswordStudent(auth, headers()) };
   };
   const first = browser(), sibling = browser();
   const identity = { name: "Synthetic Student", email: "student@example.test", password: dummyPassword };
@@ -82,6 +98,20 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.ok(owner);
   assert.equal(owner.role, "student");
   assert.equal(await sibling.student(), null, "pre-enrollment session must not inherit MFA");
+  if (progressURL) {
+    const input = { id: "shared", title: "Synthetic homework", subject: "", due: null };
+    assert.equal((await sibling.progress("", "POST", input)).status, 401);
+    assert.deepEqual(await first.progress(), { status: 200, data: { assignments: [], xp: 0, trees: 0 } });
+    assert.equal((await first.progress("", "POST", input, { origin: "https://untrusted.example.test" })).status, 403);
+    assert.equal((await first.progress("", "POST", input, { origin: "null" })).status, 403);
+    assert.equal((await first.progress("", "GET", undefined, { "sec-fetch-site": "cross-site" })).status, 403);
+    assert.equal((await first.progress("", "POST", { ...input, ownerId: "forged" })).status, 400);
+    assert.equal((await first.progress("", "POST", input, { authorization: "Bearer forged" })).status, 403);
+    assert.equal((await first.progress("", "POST", input)).status, 201);
+    assert.equal((await first.progress("/shared", "PATCH", { expectedVersion: 1, type: "setCompleted", completed: true })).status, 200);
+    assert.equal((await first.progress()).data.xp, 100);
+    assert.equal((await first.progress("/shared", "PATCH", { expectedVersion: 1, type: "delete" })).status, 409);
+  }
   for (const path of ["/two-factor/get-totp-uri", "/two-factor/generate-backup-codes", "/two-factor/disable"]) {
     assert.equal((await sibling.request(path, { password: dummyPassword })).status, 403);
     assert.equal(await sibling.student(), null);
@@ -97,6 +127,7 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   assert.equal(await secondDevice.student(), null);
   assert.equal((await secondDevice.request("/two-factor/verify-totp", { code: currentTotp(uri) })).status, 200);
   assert.deepEqual(await secondDevice.student(), owner);
+  if (progressURL) assert.equal((await secondDevice.progress()).data.xp, 100);
 
   const recoveryDevice = browser();
   assert.equal((await recoveryDevice.request("/sign-in/email", login)).data.twoFactorRedirect, true);
@@ -117,7 +148,10 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   const token = new URL(redirect.redirect!, baseURL).searchParams.get("token");
   assert.ok(token);
   assert.equal((await reset.request("/reset-password", { token, newPassword })).status, 200);
-  for (const agent of [first, sibling, secondDevice, recoveryDevice]) assert.equal(await agent.student(), null);
+  for (const agent of [first, sibling, secondDevice, recoveryDevice]) {
+    assert.equal(await agent.student(), null);
+    if (progressURL) assert.equal((await agent.progress()).status, 401);
+  }
   const afterReset = browser();
   assert.notEqual((await afterReset.request("/sign-in/email", login)).status, 200);
   const newLogin = await afterReset.request("/sign-in/email", { ...login, password: newPassword });
@@ -138,9 +172,18 @@ async function journey(auth: Auth, verificationMail: string[], resetMail: string
   const otherOwner = await other.student();
   assert.ok(otherOwner);
   assert.notEqual(otherOwner.accountId, owner.accountId);
+  if (progressURL) {
+    assert.deepEqual(await other.progress(), { status: 200, data: { assignments: [], xp: 0, trees: 0 } });
+    assert.equal((await other.progress("/shared", "PATCH", { expectedVersion: 2, type: "delete" })).status, 404);
+    assert.equal((await other.progress("", "POST", { id: "shared", title: "Other private homework" })).status, 201);
+    assert.equal((await other.progress()).data.assignments[0].title, "Other private homework");
+    assert.equal((await afterReset.progress()).data.assignments[0].title, "Synthetic homework");
+    assert.equal((await afterReset.progress()).data.xp, 100);
+  }
   assert.deepEqual(await afterReset.student(), owner);
   assert.equal((await afterReset.request("/sign-out", {})).status, 200);
   assert.equal(await afterReset.student(), null);
+  if (progressURL) assert.equal((await afterReset.progress()).status, 401);
 }
 
 function syntheticMail() {
@@ -180,7 +223,28 @@ test("same journey on the disposable Mongo replica set", { skip: !process.env.MI
       await db.collection(index.collection).createIndex(index.keys, { name: index.name, unique: true });
     }
     const auth = await createMongoPasswordAuth(client, mail.options);
-    await journey(auth, mail.verificationMail, mail.resetMail);
+    const progressClient = new mongoose.mongo.MongoClient(
+      `mongodb://127.0.0.1:${port}/?directConnection=true`, { serverSelectionTimeoutMS: 5000 },
+    );
+    try {
+      await progressClient.connect();
+      const progressDb = progressClient.db("forestask_progress_fixture_" + randomUUID().replaceAll("-", ""));
+      const handler = await createCookieProgressFixture(progressDb, auth, baseURL);
+      const server = createServer((req, res) => void handler(req, res));
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      const address = server.address();
+      assert.ok(address && typeof address === "object");
+      try {
+        await journey(auth, mail.verificationMail, mail.resetMail, `http://127.0.0.1:${address.port}`);
+        assert.equal(await progressDb.collection("assignments_v1").countDocuments({}), 2);
+      } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    } finally {
+      await progressClient.close();
+    }
     assert.equal(await db.collection("user").countDocuments({ email: "student@example.test" }), 1);
   } finally {
     await client.close();
