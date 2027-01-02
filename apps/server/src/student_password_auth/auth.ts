@@ -34,7 +34,7 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
     throw new Error("Forestask account auth requires a configured HTTPS origin and secret.");
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     appName: "Forestask",
     baseURL: origin.origin,
     secret: options.secret,
@@ -49,6 +49,19 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: options.sendReset,
+      // The library revokes sessions on reset, but an unfinished password
+      // challenge is a verification record rather than a session. Invalidate
+      // only this verified reset owner's outstanding factor challenges.
+      onPasswordReset: async ({ user }): Promise<void> => {
+        const context = await auth.$context;
+        await context.adapter.deleteMany({
+          model: "verification",
+          where: [
+            { field: "value", value: user.id },
+            { field: "identifier", operator: "starts_with", value: "2fa-" },
+          ],
+        });
+      },
     },
     emailVerification: {
       sendVerificationEmail: options.sendVerification,
@@ -96,14 +109,16 @@ export function createPasswordAuth(options: PasswordAuthOptions) {
       }),
     },
   });
+  return auth;
 }
 
 // Better Auth can log an asynchronous Mongo field-index failure and continue.
-// Refuse readiness without the unique identity/session/rate-limit indices.
+// Refuse readiness without the unique identity/session/rate-limit/factor-owner indices.
 export const requiredAuthIndexes = [
   { collection: "user", keys: { email: 1 }, name: "forestask_email_unique" },
   { collection: "session", keys: { token: 1 }, name: "forestask_session_unique" },
   { collection: "rateLimit", keys: { key: 1 }, name: "forestask_rate_limit_unique" },
+  { collection: "twoFactor", keys: { userId: 1 }, name: "forestask_factor_owner_unique" },
 ] as const;
 
 export async function requireAuthIndexes(db: Db) {
