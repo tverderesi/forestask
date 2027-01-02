@@ -21,11 +21,12 @@ needs an explicit decision, not a checked box implying the feature shipped.
 
 ## Prepare the switch
 
-1. Resolve the [legacy assignment data decision](legacy-assignment-migration.md).
-   If real records exist, use only an approved export and verified account
-   mapping; retain the validated backup and test restoration in an isolated
-   environment. Never import the checked-in demo seed. If there are no real
-   records, record the evidence and who confirmed it.
+1. **Legacy data decision resolved (2027-01-02).** The project owner
+   confirmed that the old app had no users and migration is unnecessary. See
+   the [recorded decision](legacy-assignment-migration.md). Start fresh and
+   leave sample and legacy data untouched. New-account workflow parity, safe
+   routing and rollback still need verification; this decision does not approve
+   retirement, deletion or a production traffic switch.
 2. Record current production revisions, domains, redirect rules, and recovery
    owners. Decide what gets redirected, remains as a safe read-only reference,
    or is retired. Do not restore the previous GraphQL account API in any option.
