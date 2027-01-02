@@ -9,7 +9,7 @@ import type { AccountService, AccountStatus } from "./service";
 
 type Language = keyof typeof accountLabels;
 type Mode = "loading" | "login" | "signup" | "verifyEmail" | "resetRequest" | "resetSent" |
-  "reset" | "resetDone" | "enroll" | "setup" | "challenge" | "verified" | "reconnect" | "unavailable";
+  "reset" | "resetDone" | "enroll" | "setup" | "challenge" | "verified" | "reconnect" | "signoutPending" | "unavailable";
 
 function modeFor(status: AccountStatus): Mode { return status === "anonymous" ? "login" : status; }
 
@@ -23,6 +23,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
   const [error, setError] = useState(false);
   const running = useRef(false);
   const mounted = useRef(true);
+  const stage = useRef<HTMLHeadingElement>(null);
   const [progress] = useState(createCookieProgressService);
   const labels = accountLabels[language];
 
@@ -36,6 +37,10 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
     }
     return () => { mounted.current = false; };
   }, [service, resetToken]);
+
+  useEffect(() => {
+    if (mode === "reconnect" || mode === "signoutPending") stage.current?.focus();
+  }, [mode]);
 
   function navigate(next: Mode) {
     setSetup(undefined);
@@ -99,14 +104,14 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
 
   function signOut() {
     // Immediately hide private content and setup secrets, even if sign-out fails.
-    navigate("reconnect");
+    navigate("signoutPending");
     void act(async () => { await service.signOut(); navigate("login"); });
   }
 
   const title = {
     login: labels.login, signup: labels.signup, resetRequest: labels.resetRequest, reset: labels.reset,
     enroll: labels.enroll, setup: labels.enroll, challenge: recovery ? labels.backupCode : labels.code,
-    verified: labels.signedIn, reconnect: labels.reconnect, unavailable: labels.error,
+    verified: labels.signedIn, reconnect: labels.reconnect, signoutPending: labels.signoutPending, unavailable: labels.error,
     loading: labels.loading, verifyEmail: labels.verifyEmail, resetSent: labels.resetSent, resetDone: labels.resetDone,
   }[mode];
   const emailField = ["login", "signup", "verifyEmail", "resetRequest"].includes(mode);
@@ -123,7 +128,7 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
         <option value="en">English</option><option value="pt-BR">Português (Brasil)</option><option value="es">Español</option>
       </select>
     </label>
-    <h2 id="account-stage" className="text-xl font-medium">{title}</h2>
+    <h2 id="account-stage" tabIndex={-1} ref={stage} className="text-xl font-medium">{title}</h2>
     {error && <p role="alert">{labels.error}</p>}
     {mode === "enroll" && <p>{labels.enrollHelp}</p>}
     {mode === "setup" && setup && <section className="break-words" aria-label={labels.enroll}>
@@ -147,9 +152,9 @@ export function AccountFixturePage({ service, resetToken }: { service: AccountSe
     {mode === "challenge" && <Button type="button" intent="outline" disabled={busy} onClick={() => setRecovery(value => !value)}>{recovery ? labels.useAuthenticator : labels.useRecovery}</Button>}
     {["signup", "verifyEmail", "resetRequest", "resetSent", "resetDone", "challenge"].includes(mode) &&
       <Button type="button" intent="ghost" disabled={busy} onClick={() => navigate("login")}>{labels.back}</Button>}
-    {["enroll", "setup", "verified", "reconnect"].includes(mode) &&
+    {["enroll", "setup", "verified", "reconnect", "signoutPending"].includes(mode) &&
       <Button type="button" intent="outline" disabled={busy} onClick={signOut}>{labels.signout}</Button>}
-    {mode === "unavailable" && <Button type="button" disabled={busy} onClick={() => void act(async () => navigate(modeFor(await service.status())))}>{labels.retry}</Button>}
-    {mode === "verified" && <ProgressFixturePage labels={fixtureLabels[language]} session={{ generation: 1, service: progress }} />}
+    {(mode === "unavailable" || mode === "reconnect") && <Button type="button" disabled={busy} onClick={() => void act(async () => navigate(modeFor(await service.status())))}>{labels.retry}</Button>}
+    {mode === "verified" && <ProgressFixturePage labels={fixtureLabels[language]} session={{ generation: 1, service: progress }} onExpired={() => navigate("reconnect")} />}
   </main>;
 }

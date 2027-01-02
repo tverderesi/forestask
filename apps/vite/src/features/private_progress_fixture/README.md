@@ -13,7 +13,7 @@ data, or credential persistence. The public demo does not import it.
 | Selected | Choose the same tree or press Escape | Clear selection without sending a write. |
 | Saving | Conflict or unavailable outcome | Clear the old view; refresh only, never auto-replay the write |
 | Loading or saving | Account changes | Cancel in-flight work and discard late results |
-| Any request | Session expires | Hide previous progress; reconnect with a new session |
+| Any request | Session expires or is revoked | Hide previous progress; on the cookie-account page return to account reconnect, unmount provider and discard draft/undo; no replay |
 
 A dispatched write may still have committed even if the caller cancels or loses its reply.
 Requests are same-origin and uncached. Only a validated snapshot determines displayed XP.
