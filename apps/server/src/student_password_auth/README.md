@@ -25,7 +25,7 @@ flows are explicitly designed. No trusted-device bypass in this first slice.
 An email-verified password session can enroll a factor but cannot access private
 progress. A successful TOTP or recovery-code challenge elevates only the new
 session; the role and membership are server-owned. Sessions expire after eight
-hours and are not extended by a cookie cache. The cookie-based progress fixture is now staged in `progress.ts`; localized profile and authentication screens remain to be wired.
+hours and are not extended by a cookie cache. The cookie-based progress fixture is now staged in `progress.ts`; localized authentication screens are staged in the Vite dev-only account rehearsal (see its [contract](../../../vite/src/features/student_account_fixture/README.md)); the public route and real provider configuration remain unmounted.
 
 ## Checks and rollout boundary
 

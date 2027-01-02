@@ -1,0 +1,27 @@
+# Fresh student account UI (fixture only)
+
+This local-only Vite page is not a production build entry or router destination. It reuses Tessellate buttons, typed same-origin cookie services and the existing private-progress fixture. The backend remains the sole decision maker for email verification, membership, role and second-factor session state. The public demo and legacy app stay unchanged.
+
+| Entry point | State owner | Invariant | Observable proof |
+| --- | --- | --- | --- |
+| Create account / resend verification | Better Auth + email delivery | Do not grant a private page or let a client choose a role after signup. | Component journey exercises the real form and HTTP client with synthetic responses; backend signup/verification journey is independently tested with disposable Mongo. |
+| Sign in / authenticator setup | Server session; ephemeral UI screen | Verified email, student membership and exact-session MFA required. Manual setup key and single-use recovery codes disappear after verification or sign-out; wrong codes do not unlock progress. | Click/typing regression for enrollment, bad code retry, three locale catalogs and no token in local/session storage. |
+| Existing TOTP challenge / recovery | Better Auth challenge cookie | No trusted-device bypass or persistence of credentials. | Portuguese recovery-code path rejects bad code; independent service test denies stale session, wrong role and inactive membership. |
+| Password reset / sign-out | Server revocation; temporary browser input | Reset token stays in memory; reset is not a shortcut into private progress. Sign-out immediately hides content even on failure. | Spanish reset form and return-to-login test; actual backend reset revokes sessions and still requires MFA. |
+| Verified private progress read and mutation | Existing account-scoped cookie transport | Same-origin cookie only, no bearer or client owner ID, reject invalid/stale/revoked results. | Shared progress service tests and verified fixture read; real backend loopback HTTP tests cover separate owners, duplicate IDs, conflicts and revocation. |
+
+`e2e/student-account-fixture.html` requires a local HTTPS rehearsal server
+mounting the explicitly approved synthetic auth and progress handlers; the
+Vite dev page alone does not provide authentication or create fake users.
+Tests deliberately verify the rendered forms with controlled synthetic fetch
+responses. The real Better Auth/Mongo server contract is already independently
+verified, but no complete real-browser cookie/TLS journey is claimed yet.
+
+Use the normal Vite unit/build checks. A further slice must connect this dev-only
+page to an isolated same-origin HTTPS server with disposable authentication and
+progress stores; prove two independent browser contexts, email capture,
+authenticator enrollment and challenge, recovery reuse denial, reset,
+wrong-origin denial, and private data isolation after reload. Add an offline
+QR renderer for authenticator setup; manual key entry is available now. No
+real email, accounts, external QR service, production datastore or public
+route should be used until the explicit rollout gate is satisfied.

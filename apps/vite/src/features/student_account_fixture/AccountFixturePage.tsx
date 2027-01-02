@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/ui/button";
+import { ProgressFixturePage } from "../private_progress_fixture/pages/ProgressFixturePage";
+import { fixtureLabels } from "../private_progress_fixture/fixture-labels";
+import { createCookieProgressService } from "../private_progress_fixture/service";
+import { accountLabels } from "./labels";
+import type { AccountService, AccountStatus } from "./service";
+
+type Language = keyof typeof accountLabels;
+type Mode = "loading" | "login" | "signup" | "verifyEmail" | "resetRequest" | "resetSent" |
+  "reset" | "resetDone" | "enroll" | "setup" | "challenge" | "verified" | "reconnect" | "unavailable";
+
+function modeFor(status: AccountStatus): Mode { return status === "anonymous" ? "login" : status; }
+
+export function AccountFixturePage({ service, resetToken }: { service: AccountService; resetToken?: string }) {
+  const [language, setLanguage] = useState<Language>("en");
+  const [mode, setMode] = useState<Mode>(resetToken ? "reset" : "loading");
+  const [email, setEmail] = useState("");
+  const [setup, setSetup] = useState<Awaited<ReturnType<AccountService["enroll"]>>>();
+  const [recovery, setRecovery] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const running = useRef(false);
+  const mounted = useRef(true);
+  const [progress] = useState(createCookieProgressService);
+  const labels = accountLabels[language];
+
+  useEffect(() => {
+    mounted.current = true;
+    if (!resetToken) {
+      let current = true;
+      void service.status().then(status => { if (current) setMode(modeFor(status)); },
+        () => { if (current) setMode("unavailable"); });
+      return () => { current = false; mounted.current = false; };
+    }
+    return () => { mounted.current = false; };
+  }, [service, resetToken]);
+
+  function navigate(next: Mode) {
+    setSetup(undefined);
+    setRecovery(false);
+    setError(false);
+    setMode(next);
+  }
+
+  async function act(action: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError(false);
+    try { await action(); }
+    catch { if (mounted.current) setError(true); }
+    finally {
+      running.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const read = (key: string) => String(fields.get(key) ?? "");
+    const enteredEmail = read("email"), password = read("password"), name = read("name"), code = read("code");
+    for (const key of ["password", "code"]) {
+      const field = form.elements.namedItem(key);
+      if (field instanceof HTMLInputElement) field.value = "";
+    }
+    void act(async () => {
+      switch (mode) {
+        case "login": {
+          setEmail(enteredEmail);
+          const result = await service.signIn(enteredEmail, password);
+          navigate(result === "challenge" ? "challenge" : modeFor(result)); break;
+        }
+        case "signup":
+          await service.signUp(name, enteredEmail, password);
+          setEmail(enteredEmail);
+          navigate("verifyEmail"); break;
+        case "verifyEmail":
+          await service.resend(enteredEmail);
+          setEmail(enteredEmail); break;
+        case "resetRequest":
+          await service.requestReset(enteredEmail); navigate("resetSent"); break;
+        case "reset":
+          if (!resetToken) throw new Error("RESET_TOKEN_REQUIRED");
+          await service.reset(resetToken, password); navigate("resetDone"); break;
+        case "enroll":
+          setSetup(await service.enroll(password)); setMode("setup"); break;
+        case "setup":
+        case "challenge": {
+          const result = await service.verify(code, mode === "challenge" && recovery);
+          navigate(modeFor(result)); break;
+        }
+      }
+    });
+  }
+
+  function signOut() {
+    // Immediately hide private content and setup secrets, even if sign-out fails.
+    navigate("reconnect");
+    void act(async () => { await service.signOut(); navigate("login"); });
+  }
+
+  const title = {
+    login: labels.login, signup: labels.signup, resetRequest: labels.resetRequest, reset: labels.reset,
+    enroll: labels.enroll, setup: labels.enroll, challenge: recovery ? labels.backupCode : labels.code,
+    verified: labels.signedIn, reconnect: labels.reconnect, unavailable: labels.error,
+    loading: labels.loading, verifyEmail: labels.verifyEmail, resetSent: labels.resetSent, resetDone: labels.resetDone,
+  }[mode];
+  const emailField = ["login", "signup", "verifyEmail", "resetRequest"].includes(mode);
+  const passwordField = ["login", "signup", "reset", "enroll"].includes(mode);
+  const codeField = mode === "setup" || mode === "challenge";
+  const showForm = emailField || passwordField || codeField;
+  const submitLabel = mode === "verifyEmail" ? labels.resend : codeField ? labels.verify : mode === "enroll" ? labels.enroll : title;
+
+  return <main lang={language} className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4 pb-12 sm:p-8">
+    <h1 className="text-2xl font-semibold">{labels.title}</h1>
+    <p>{labels.fixture}</p>
+    <label>{fixtureLabels[language].language}{" "}
+      <select value={language} onChange={e => setLanguage(e.currentTarget.value as Language)}>
+        <option value="en">English</option><option value="pt-BR">Português (Brasil)</option><option value="es">Español</option>
+      </select>
+    </label>
+    <h2 id="account-stage" className="text-xl font-medium">{title}</h2>
+    {error && <p role="alert">{labels.error}</p>}
+    {mode === "enroll" && <p>{labels.enrollHelp}</p>}
+    {mode === "setup" && setup && <section className="break-words" aria-label={labels.enroll}>
+      <p>{labels.secret}: <code>{setup.secret}</code></p>
+      <p>{labels.recoveryCodes}</p><ul>{setup.backupCodes.map(code => <li key={code}><code>{code}</code></li>)}</ul>
+    </section>}
+    {showForm && <form key={mode} aria-labelledby="account-stage" onSubmit={submit} className="grid gap-4 rounded-2xl bg-base-200 p-4">
+      {mode === "signup" && <label className="grid gap-1">{labels.name}<input className="input input-bordered" name="name" autoComplete="name" required /></label>}
+      {emailField && <label className="grid gap-1">{labels.email}<input className="input input-bordered" type="email" name="email" autoComplete="email" defaultValue={email} required /></label>}
+      {passwordField && <label className="grid gap-1">{labels.password}<input className="input input-bordered" type="password" name="password" autoComplete={["signup", "reset"].includes(mode) ? "new-password" : "current-password"} minLength={["signup", "reset"].includes(mode) ? 12 : undefined} maxLength={128} required /></label>}
+      {codeField && <label className="grid gap-1">{recovery ? labels.backupCode : labels.code}<input key={String(recovery)} className="input input-bordered" name="code" autoComplete="one-time-code" inputMode={recovery ? "text" : "numeric"} pattern={recovery ? undefined : "[0-9]{6}"} required /></label>}
+      <Button type="submit" disabled={busy}>{submitLabel}</Button>
+    </form>}
+    {mode === "login" && <div className="flex flex-wrap gap-2">
+      <Button type="button" intent="outline" disabled={busy} onClick={() => navigate("signup")}>{labels.signup}</Button>
+      <Button type="button" intent="ghost" disabled={busy} onClick={() => navigate("resetRequest")}>{labels.resetRequest}</Button>
+      <Button type="button" intent="ghost" disabled={busy} onClick={() => navigate("verifyEmail")}>{labels.resend}</Button>
+    </div>}
+    {mode === "challenge" && <Button type="button" intent="outline" disabled={busy} onClick={() => setRecovery(value => !value)}>{recovery ? labels.useAuthenticator : labels.useRecovery}</Button>}
+    {["signup", "verifyEmail", "resetRequest", "resetSent", "resetDone", "challenge"].includes(mode) &&
+      <Button type="button" intent="ghost" disabled={busy} onClick={() => navigate("login")}>{labels.back}</Button>}
+    {["enroll", "setup", "verified", "reconnect"].includes(mode) &&
+      <Button type="button" intent="outline" disabled={busy} onClick={signOut}>{labels.signout}</Button>}
+    {mode === "unavailable" && <Button type="button" disabled={busy} onClick={() => void act(async () => navigate(modeFor(await service.status())))}>{labels.retry}</Button>}
+    {mode === "verified" && <ProgressFixturePage labels={fixtureLabels[language]} session={{ generation: 1, service: progress }} />}
+  </main>;
+}

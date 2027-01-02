@@ -9,16 +9,25 @@ export class PrivateProgressError extends Error {
 
 // Test-only client. Never imported by the public demo, routes, or service worker.
 export function createFixtureProgressService(accessToken: string, send: typeof fetch = fetch) {
+  return createProgressService(send, accessToken);
+}
+
+export function createCookieProgressService(send: typeof fetch = fetch) {
+  return createProgressService(send);
+}
+
+function createProgressService(send: typeof fetch, accessToken?: string) {
   const path = "/student/progress/assignments";
 
   async function request(url: string, signal: AbortSignal, body?: string): Promise<unknown> {
     signal.throwIfAborted();
-    const headers = new Headers({ Authorization: `Bearer ${accessToken}` });
+    const headers = new Headers();
+    if (accessToken !== undefined) headers.set("Authorization", `Bearer ${accessToken}`);
     if (body !== undefined) headers.set("Content-Type", "application/json");
     try {
       const response = await send(url, {
         headers, signal, body, method: body === undefined ? "GET" : "PATCH",
-        cache: "no-store", credentials: "omit", mode: "same-origin", redirect: "error",
+        cache: "no-store", credentials: accessToken === undefined ? "same-origin" : "omit", mode: "same-origin", redirect: "error",
       });
       // Some transports resolve after cancellation. Do not hand back an old session's data.
       signal.throwIfAborted();

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFixtureProgressService } from "../service";
+import { createCookieProgressService, createFixtureProgressService } from "../service";
 
 const snapshot = { assignments: [
   { id: "same-id", version: 2, title: "Math", subject: "Algebra", due: "2026-12-10", completedAt: null },
@@ -114,5 +114,23 @@ describe("signed grove transport", () => {
     });
     await expect(createFixtureProgressService("fixture-token", send).readGrove(controller.signal))
       .rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+it("uses only same-origin cookies for private account progress, including mutation and revocation", async () => {
+  const send = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(snapshot))
+    .mockResolvedValueOnce(Response.json({ id: patch.id, version: 3 }))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  const service = createCookieProgressService(send);
+  await service.read(signal());
+  await service.setCompleted(patch, signal());
+  await expect(service.read(signal())).rejects.toMatchObject({ reason: "expired" });
+  for (const [, init] of send.mock.calls) {
+    expect(init).toMatchObject({ credentials: "same-origin", cache: "no-store", mode: "same-origin", redirect: "error" });
+    expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+  }
+  expect(JSON.parse(send.mock.calls[1][1]?.body as string)).toEqual({
+    type: "setCompleted", expectedVersion: 2, completed: true,
   });
 });
