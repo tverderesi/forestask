@@ -2,6 +2,15 @@ import { z } from "zod";
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const version = z.number().int().positive();
+export const assignmentDetailsSchema = z.strictObject({
+  title: z.string().trim().min(1).max(120),
+  subject: z.string().trim().max(60),
+  due: z.iso.date().refine(value => /^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(value)).nullable(),
+});
+export type AssignmentDetails = z.infer<typeof assignmentDetailsSchema>;
+export const createAssignmentSchema = assignmentDetailsSchema.extend({ id });
+export const editAssignmentSchema = assignmentDetailsSchema.extend({ id, expectedVersion: version });
+export const versionedAssignmentSchema = z.strictObject({ id, expectedVersion: version });
 const assignment = z.strictObject({
   id,
   version,

@@ -134,3 +134,37 @@ it("uses only same-origin cookies for private account progress, including mutati
     type: "setCompleted", expectedVersion: 2, completed: true,
   });
 });
+
+it("validates cookie-only create, edit, delete and restore, including exact version receipts", async () => {
+  const send = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ id: "new-id", version: 1 }, { status: 201 }))
+    .mockResolvedValueOnce(Response.json({ id: "new-id", version: 2 }))
+    .mockResolvedValueOnce(Response.json({ id: "new-id", version: 3 }))
+    .mockResolvedValueOnce(Response.json({ id: "new-id", version: 4 }))
+    .mockResolvedValueOnce(Response.json({ id: "wrong", version: 5 }))
+    .mockResolvedValueOnce(new Response(null, { status: 409 }));
+  const service = createCookieProgressService(send);
+  const details = { id: "new-id", title: "  Fictional task  ", subject: " Math ", due: "2027-03-12" };
+  await expect(service.createAssignment({ ...details, title: " " }, signal())).rejects.toMatchObject({ reason: "unavailable" });
+  await expect(service.createAssignment({ ...details, due: "0000-01-01" }, signal())).rejects.toMatchObject({ reason: "unavailable" });
+  expect(send).not.toHaveBeenCalled();
+  await expect(service.createAssignment(details, signal())).resolves.toEqual({ id: "new-id", version: 1 });
+  await service.editAssignment({ ...details, title: "Updated", expectedVersion: 1 }, signal());
+  await service.deleteAssignment({ id: details.id, expectedVersion: 2 }, signal());
+  await service.restoreAssignment({ id: details.id, expectedVersion: 3 }, signal());
+  await expect(service.deleteAssignment({ id: details.id, expectedVersion: 4 }, signal())).rejects.toMatchObject({ reason: "unavailable" });
+  await expect(service.restoreAssignment({ id: details.id, expectedVersion: 4 }, signal())).rejects.toMatchObject({ reason: "stale" });
+  expect(send.mock.calls.map(([url, init]) => [url, init?.method, JSON.parse(init?.body as string)])).toEqual([
+    ["/student/progress/assignments", "POST", { id: "new-id", title: "Fictional task", subject: "Math", due: "2027-03-12" }],
+    ["/student/progress/assignments/new-id", "PATCH", { type: "edit", title: "Updated", subject: "Math", due: "2027-03-12", expectedVersion: 1 }],
+    ["/student/progress/assignments/new-id", "PATCH", { type: "delete", expectedVersion: 2 }],
+    ["/student/progress/assignments/new-id", "PATCH", { type: "restore", expectedVersion: 3 }],
+    ["/student/progress/assignments/new-id", "PATCH", { type: "delete", expectedVersion: 4 }],
+    ["/student/progress/assignments/new-id", "PATCH", { type: "restore", expectedVersion: 4 }],
+  ]);
+  for (const [, init] of send.mock.calls) {
+    expect(init).toMatchObject({ credentials: "same-origin", cache: "no-store", redirect: "error", mode: "same-origin" });
+    expect(new Headers(init?.headers).has("authorization")).toBe(false);
+  }
+  expect(createFixtureProgressService("fixture-token", send)).not.toHaveProperty("createAssignment");
+});

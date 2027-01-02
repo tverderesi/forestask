@@ -1,4 +1,8 @@
 const en = {
+  addAssignment: "Add assignment", editAssignment: "Edit assignment", deleteAssignment: "Delete assignment",
+  assignmentTitle: "Assignment title", assignmentSubject: "Subject", assignmentDue: "Due date",
+  saveAssignment: "Save assignment", cancelAssignment: "Cancel", confirmDelete: "Confirm deletion", undoDelete: "Undo deletion",
+  editorStale: "This assignment changed. Cancel and reopen the editor.",
   assignments: "Private assignments", complete: "Complete", empty: "No assignments",
   expire: "Expire session", expired: "Session expired. Reconnect to continue.",
   grove: "Private grove", groveEmpty: "Complete an assignment to earn a tree.",
@@ -15,6 +19,10 @@ export type FixtureLabels = typeof en;
 export const fixtureLabels = {
   en,
   "pt-BR": {
+    addAssignment: "Adicionar tarefa", editAssignment: "Editar tarefa", deleteAssignment: "Excluir tarefa",
+    assignmentTitle: "Título da tarefa", assignmentSubject: "Matéria", assignmentDue: "Data de entrega",
+    saveAssignment: "Salvar tarefa", cancelAssignment: "Cancelar", confirmDelete: "Confirmar exclusão", undoDelete: "Desfazer exclusão",
+    editorStale: "Esta tarefa mudou. Cancele e reabra o editor.",
     assignments: "Tarefas privadas", complete: "Concluir", empty: "Nenhuma tarefa",
     expire: "Expirar sessão", expired: "Sessão expirada. Reconecte para continuar.",
     grove: "Bosque privado", groveEmpty: "Conclua uma tarefa para ganhar uma árvore.",
@@ -27,6 +35,10 @@ export const fixtureLabels = {
     unavailable: "Progresso indisponível. Atualize para verificar o que foi salvo.", xp: "XP",
   },
   es: {
+    addAssignment: "Añadir tarea", editAssignment: "Editar tarea", deleteAssignment: "Eliminar tarea",
+    assignmentTitle: "Título de la tarea", assignmentSubject: "Asignatura", assignmentDue: "Fecha de entrega",
+    saveAssignment: "Guardar tarea", cancelAssignment: "Cancelar", confirmDelete: "Confirmar eliminación", undoDelete: "Deshacer eliminación",
+    editorStale: "Esta tarea cambió. Cancela y vuelve a abrir el editor.",
     assignments: "Tareas privadas", complete: "Completar", empty: "No hay tareas",
     expire: "Expirar sesión", expired: "La sesión expiró. Vuelve a conectarte para continuar.",
     grove: "Bosque privado", groveEmpty: "Completa una tarea para ganar un árbol.",
