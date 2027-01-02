@@ -13,15 +13,19 @@ This local-only Vite page is not a production build entry or router destination.
 `e2e/student-account-fixture.html` requires a local HTTPS rehearsal server
 mounting the explicitly approved synthetic auth and progress handlers; the
 Vite dev page alone does not provide authentication or create fake users.
-Tests deliberately verify the rendered forms with controlled synthetic fetch
-responses. The real Better Auth/Mongo server contract is already independently
-verified, but no complete real-browser cookie/TLS journey is claimed yet.
+Component tests verify the forms with controlled synthetic responses. The
+[HTTPS browser rehearsal](../../../../server/src/student_password_auth/__tests__/browser-rehearsal.integration.ts)
+also drives the actual UI, Better Auth and disposable Mongo stores in Chromium
+with two fresh accounts and separate contexts. It uses a generated loopback
+certificate, captured fictional mail, secure HttpOnly cookies, reload,
+owner-isolated progress, completion, wrong-origin denial, invalid TOTP, recovery
+replay, password-reset revocation and sign-out. No live endpoint is mounted.
 
-Use the normal Vite unit/build checks. A further slice must connect this dev-only
-page to an isolated same-origin HTTPS server with disposable authentication and
-progress stores; prove two independent browser contexts, email capture,
-authenticator enrollment and challenge, recovery reuse denial, reset,
-wrong-origin denial, and private data isolation after reload. Add an offline
-QR renderer for authenticator setup; manual key entry is available now. No
-real email, accounts, external QR service, production datastore or public
+Use the normal Vite unit/build checks and the existing CI opt-in browser
+integration (disposable Mongo replica, Vite dev port, pinned Chromium tools).
+The browser test verifies the real cookie/TLS path, not production ingress or
+provider configuration. Add an offline QR renderer for authenticator setup;
+manual key entry is available now. Add private assignment creation/edit/delete
+and undo controls; the fixture verifies current completion and service contracts.
+No real email, accounts, external QR service, production datastore or public
 route should be used until the explicit rollout gate is satisfied.

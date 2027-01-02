@@ -17,6 +17,7 @@ Follow the [shared verification guide](https://github.com/tverderesi/arch_docs/b
 | Recovery | Better Auth one-time backup codes and password-reset flow | A used backup code cannot be replayed; password reset revokes sessions and is not a 2FA bypass. | Login with recovery code, retry it, reset via captured email, re-authenticate with password + TOTP, sign out. |
 | Private account authorization | `resolvePasswordStudent` | Only an active server-owned student role, verified email and MFA-verified session maps to an immutable account ID. No request-body identity, token in local storage, or legacy GraphQL role inference. | Session journey checks that denied and revoked sessions return null, and successful devices share the same internal account while a second student has a distinct account. |
 | Same-origin private progress fixture | Cookie session, branded student principal and separate disposable Mongo progress store | Verify session and membership on every operation; no bearer/owner injection, cross-origin writes, or cross-site fetches. | Actual loopback HTTP with two synthetic owners, two devices, denial before MFA, foreign origin denial, owner isolation, stale version conflicts, reset and sign-out revocation. |
+| Local HTTPS browser rehearsal | Real Chromium cookies, verified loopback ingress, isolated auth/progress Mongo stores | Private access is denied before MFA; no cookie/token in script storage, owner isolation and revocation through actual TLS. | `browser-rehearsal.integration.ts` drives real localized UI entry, two accounts, reload, completion, wrong-origin mutation, sign-out, invalid TOTP, recovery replay and reset. |
 | Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/rate-limit indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies persisted account count, no external service. |
 
 The account surface deliberately denies authenticator disabling, seed retrieval,
@@ -40,16 +41,25 @@ fixture replica set name and requires an untouched auth database before any
 fixture index is created. A separate disposable progress database runs through
 the shared request validator and real Mongo owner-scoped store. Requests use
 synthetic cookies against loopback HTTP with the configured HTTPS Origin;
-this tests server authorization and CSRF rejection, not real-browser cookie
-or TLS behavior. No production URI, actual user, or real email is used.
+this first test exercises authorization and CSRF rejection independently. The
+existing opt-in signed progress browser integration additionally imports
+`browser-rehearsal.integration.ts`, which runs the real Vite account UI behind
+a loopback-only HTTPS assembler with generated certificate and captured
+synthetic mail. The browser receives actual secure HttpOnly session cookies and
+real responses rather than intercepted authentication stubs. The dev asset
+proxy does not forward credentials; no external browser requests are allowed.
+Both integrations require the explicit disposable replica-set identity and
+fictional accounts. No production URI, actual user, or real email is used.
 
 Before public enablement, provide a separate least-privilege auth datastore
 and pre-provision the unique indices, a strong managed secret, approved
 verification/reset email sender, exact HTTPS same-origin routing, verified
 client IP at the trusted ingress (strip incoming copies of the internal
 header before setting it), and an account-retention/backup and recovery policy.
-Prove cookie/CSRF handling, concurrent enrollment/recovery/rate limits and
-private progress across two browser contexts/owners through that real transport.
+Repeat the cookie/CSRF and private progress checks through the eventual deployed
+transport; concurrent enrollment/recovery and production rate-limit behavior
+remain unproven. The loopback test respects the factor rate-limit window with
+its shared IP and does not spoof client IPs.
 Provisioning and participant invitations require the selected environment and
 approved email configuration. The existing public demo and old server remain
 unchanged; this module is intentionally not mounted and does not authorize a
