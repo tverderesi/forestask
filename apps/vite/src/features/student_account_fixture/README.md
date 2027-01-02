@@ -9,7 +9,7 @@ This local-only Vite page is not a production build entry or router destination.
 | Existing TOTP challenge / recovery | Better Auth challenge cookie | No trusted-device bypass or persistence of credentials. | Portuguese recovery-code path rejects bad code; independent service test denies stale session, wrong role and inactive membership. |
 | Password reset / sign-out | Server revocation; temporary browser input | Reset token stays in memory; reset is not a shortcut into private progress. Sign-out immediately hides content even on failure. | Spanish reset form and return-to-login test; actual backend reset revokes sessions and still requires MFA. |
 | Revoked/expired private request, reconnect | Verified server session and mounted progress provider | A denied request hides all old assignments, grove, drafts and undo; focus the reconnect heading. Explicit session recheck remounts from authoritative reads only, never replays a write; uncertain sign-out cannot resume progress. | Component regression plus real password-reset revocation and mobile reconnect in two independent contexts. |
-| Verified private progress read and mutation | Existing account-scoped cookie transport | Same-origin cookie only, no bearer or client owner ID, reject invalid/stale/revoked results. | Shared progress service tests and verified fixture read; real backend loopback HTTP tests cover separate owners, duplicate IDs, conflicts and revocation. |
+| Verified private progress read and mutation | Existing account-scoped cookie transport | Same-origin cookie with exact non-secret session-record-ID precondition, no bearer or client owner ID; reject invalid/stale/revoked results. | Shared progress service tests and verified fixture read; real backend loopback HTTP tests cover separate owners, duplicate IDs, conflicts and revocation. |
 
 `e2e/student-account-fixture.html` requires a local HTTPS rehearsal server
 mounting the explicitly approved synthetic auth and progress handlers; the
@@ -48,8 +48,16 @@ session, signs in with MFA again, and observes the retained server state.
 An uncertain sign-out leaves private UI hidden and offers sign-out retry
 only. No automatic mutation replay occurs.
 
-Revocation is observed at the next private request; this does not prove
-instant remote-session updates or safe account changes in tabs sharing a
-cookie jar. Before public mounting, bind every private browser operation
-to the verified session/account expectation and verify same-cookie-jar
-switching separately.
+The verified workspace now captures the server-issued session record ID in
+memory at login/MFA or initial session check. Every progress operation carries
+that exact non-secret consistency precondition; it never grants authority or
+selects an account. A stale tab cannot silently adopt another verified
+session on retry. Its provider is unmounted on a mismatched session (401);
+fresh explicit authentication is needed to adopt a different workspace.
+The real browser rehearsal uses colliding assignment IDs and versions in
+two accounts, changes the cookie jar through a separate tab, and exercises
+the original tabs' denied read/write and reconnect. No write is replayed.
+
+Revocation remains observed on the next private request, not as an instant
+push notification; this does not prove simultaneous sign-in/challenge races,
+production ingress or real mail, datastore and deployment configuration.

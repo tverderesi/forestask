@@ -122,13 +122,14 @@ it("uses only same-origin cookies for private account progress, including mutati
     .mockResolvedValueOnce(Response.json(snapshot))
     .mockResolvedValueOnce(Response.json({ id: patch.id, version: 3 }))
     .mockResolvedValueOnce(new Response(null, { status: 401 }));
-  const service = createCookieProgressService(send);
+  const service = createCookieProgressService("fixture-session-id", send);
   await service.read(signal());
   await service.setCompleted(patch, signal());
   await expect(service.read(signal())).rejects.toMatchObject({ reason: "expired" });
   for (const [, init] of send.mock.calls) {
     expect(init).toMatchObject({ credentials: "same-origin", cache: "no-store", mode: "same-origin", redirect: "error" });
     expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+    expect(new Headers(init?.headers).get("X-Forestask-Session")).toBe("fixture-session-id");
   }
   expect(JSON.parse(send.mock.calls[1][1]?.body as string)).toEqual({
     type: "setCompleted", expectedVersion: 2, completed: true,
@@ -143,7 +144,7 @@ it("validates cookie-only create, edit, delete and restore, including exact vers
     .mockResolvedValueOnce(Response.json({ id: "new-id", version: 4 }))
     .mockResolvedValueOnce(Response.json({ id: "wrong", version: 5 }))
     .mockResolvedValueOnce(new Response(null, { status: 409 }));
-  const service = createCookieProgressService(send);
+  const service = createCookieProgressService("fixture-session-id", send);
   const details = { id: "new-id", title: "  Fictional task  ", subject: " Math ", due: "2027-03-12" };
   await expect(service.createAssignment({ ...details, title: " " }, signal())).rejects.toMatchObject({ reason: "unavailable" });
   await expect(service.createAssignment({ ...details, due: "0000-01-01" }, signal())).rejects.toMatchObject({ reason: "unavailable" });
@@ -165,6 +166,7 @@ it("validates cookie-only create, edit, delete and restore, including exact vers
   for (const [, init] of send.mock.calls) {
     expect(init).toMatchObject({ credentials: "same-origin", cache: "no-store", redirect: "error", mode: "same-origin" });
     expect(new Headers(init?.headers).has("authorization")).toBe(false);
+    expect(new Headers(init?.headers).get("X-Forestask-Session")).toBe("fixture-session-id");
   }
   expect(createFixtureProgressService("fixture-token", send)).not.toHaveProperty("createAssignment");
 });

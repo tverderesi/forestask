@@ -16,7 +16,7 @@ Follow the [shared verification guide](https://github.com/tverderesi/arch_docs/b
 | Password sign-in / TOTP enrollment | Better Auth session + server-owned `mfaVerified` | Private access needs both verified email and a successful second-factor challenge for this exact session. Enrollment cannot elevate earlier password-only sessions. | Actual library handler, two pre-enrollment sessions, enrollment verification, trusted-device rejection, sibling denial, second-device challenge and invalid TOTP rejection. |
 | Recovery | Better Auth one-time backup codes and password-reset flow | A used backup code cannot be replayed; password reset revokes sessions and is not a 2FA bypass. | Login with recovery code, retry it, reset via captured email, re-authenticate with password + TOTP, sign out. |
 | Private account authorization | `resolvePasswordStudent` | Only an active server-owned student role, verified email and MFA-verified session maps to an immutable account ID. No request-body identity, token in local storage, or legacy GraphQL role inference. | Session journey checks that denied and revoked sessions return null, and successful devices share the same internal account while a second student has a distinct account. |
-| Same-origin private progress fixture | Cookie session, branded student principal and separate disposable Mongo progress store | Verify session and membership on every operation; no bearer/owner injection, cross-origin writes, or cross-site fetches. | Actual loopback HTTP with two synthetic owners, two devices, denial before MFA, foreign origin denial, owner isolation, stale version conflicts, reset and sign-out revocation. |
+| Same-origin private progress fixture | Cookie session, branded student principal and separate disposable Mongo progress store | Verify session and membership on every operation; a non-secret exact session-record-ID precondition must match the same cookie-authenticated principal before accessing progress. No bearer/owner injection, cross-origin writes, or cross-site fetches. | Actual loopback HTTP with two synthetic owners, two devices, denial before MFA, foreign origin denial, owner isolation, missing/mismatched session expectation, stale version conflicts, reset and sign-out revocation. |
 | Local HTTPS browser rehearsal | Real Chromium cookies, verified loopback ingress, isolated auth/progress Mongo stores | Private access is denied before MFA; no cookie/token in script storage, owner isolation and revocation through actual TLS. | `browser-rehearsal.integration.ts` drives real localized UI entry, two accounts, reload, completion, wrong-origin mutation, sign-out, invalid TOTP, recovery replay and reset. |
 | Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/rate-limit indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies persisted account count, no external service. |
 
@@ -27,6 +27,15 @@ An email-verified password session can enroll a factor but cannot access private
 progress. A successful TOTP or recovery-code challenge elevates only the new
 session; the role and membership are server-owned. Sessions expire after eight
 hours and are not extended by a cookie cache. The cookie-based progress fixture is now staged in `progress.ts`; localized authentication screens are staged in the Vite dev-only account rehearsal (see its [contract](../../../vite/src/features/student_account_fixture/README.md)); the public route and real provider configuration remain unmounted.
+
+The cookie progress transport requires exactly one `X-Forestask-Session`
+header carrying the verified session record ID (not the Better Auth token).
+It is a consistency precondition only: the same request's cookie is still
+verified for active membership and MFA, and only that verified principal
+selects the account. Never use the supplied ID to look up an owner, grant
+access, log it or persist it in browser storage. Missing, malformed, duplicate
+or mismatched expectation returns 401 without a progress read/write. This
+protects stale workspaces even when another tab changes the cookie jar.
 
 ## Checks and rollout boundary
 

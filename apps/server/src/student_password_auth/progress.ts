@@ -3,7 +3,7 @@ import type { mongo } from "mongoose";
 import { createCookieStudentIdentityBoundary } from "../student_identity/principal";
 import { createFixtureMongoStore } from "../student_progress_write_fixture/mongo-store";
 import { createProgressWriteHandler } from "../student_progress_write_fixture/http";
-import { createPasswordAuth, resolvePasswordStudent } from "./auth";
+import { createPasswordAuth, resolveBoundPasswordStudent } from "./auth";
 
 /**
  * Unmounted cookie transport for the disposable progress database.
@@ -20,13 +20,15 @@ export async function createCookieProgressFixture(
     throw new Error("Private progress requires an exact HTTPS origin.");
   }
   const resolveStudent = createCookieStudentIdentityBoundary(
-    (headers) => resolvePasswordStudent(auth, headers),
+    (headers) => resolveBoundPasswordStudent(auth, headers),
   );
   const progress = await createFixtureMongoStore(db, { resolveStudent });
   const handle = createProgressWriteHandler(progress, (req) => {
-    // Construct a fresh credential per operation, only from the cookie.
+    // Construct a fresh credential per operation, from the cookie and a non-authoritative session precondition.
     const headers = new Headers();
-    if (req.headers.cookie) headers.set("cookie", req.headers.cookie);
+    if (req.headersDistinct.cookie?.length === 1 && req.headers.cookie) headers.set("cookie", req.headers.cookie);
+    const expected = req.headersDistinct["x-forestask-session"];
+    if (expected?.length === 1) headers.set("x-forestask-session", expected[0]);
     return headers;
   });
   return async (req: IncomingMessage, res: ServerResponse) => {

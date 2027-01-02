@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export type AccountStatus = "anonymous" | "enroll" | "verified" | "reconnect";
+export type AccountStatus = "anonymous" | "enroll" | "reconnect" | Readonly<{ kind: "verified"; sessionID: string }>;
 const sessionSchema = z.object({
   user: z.object({ emailVerified: z.boolean(), twoFactorEnabled: z.boolean().optional(),
     role: z.string(), membershipActive: z.boolean() }),
-  session: z.object({ mfaVerified: z.boolean().optional() }),
+  session: z.object({ mfaVerified: z.boolean().optional(), id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).optional() }),
 });
 const enrollmentSchema = z.object({ totpURI: z.string(), backupCodes: z.array(z.string().min(1)).min(1) });
 
@@ -26,7 +26,7 @@ export function createAccountService(callbackURL: string, send: typeof fetch = f
     const { user, session } = sessionSchema.parse(response);
     if (user.emailVerified !== true || user.role !== "student" || user.membershipActive !== true) return "reconnect";
     if (user.twoFactorEnabled !== true) return "enroll";
-    return session.mfaVerified === true ? "verified" : "reconnect";
+    return session.mfaVerified === true && session.id ? Object.freeze({ kind: "verified" as const, sessionID: session.id }) : "reconnect";
   }
   return {
     status,

@@ -46,6 +46,7 @@ type Locator = {
 type Page = {
   goto(url: string): Promise<unknown>;
   reload(): Promise<unknown>;
+  route(pattern: string, handler: (route: { abort(): Promise<void>; continue(): Promise<void> }) => Promise<void>): Promise<void>;
   url(): string;
   locator(selector: string): Locator;
   getByRole(role: string, options?: { name?: string; exact?: boolean }): Locator;
@@ -55,6 +56,7 @@ type Page = {
 };
 type BrowserContext = {
   newPage(): Promise<Page>;
+  close(): Promise<void>;
   route(pattern: string, handler: (route: { request(): { url(): string }; abort(): Promise<void>; continue(): Promise<void> }) => Promise<void>): Promise<void>;
   cookies(): Promise<Array<{ name: string; value: string; secure: boolean; httpOnly: boolean; sameSite: string }>>;
 };
@@ -170,11 +172,17 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
       await page.getByLabel("Password", { exact: true }).fill(pass);
       await button(page, "Sign in").click();
     };
-    const request = (page: Page, method: string, path: string, body?: object) => page.evaluate(async ({ method, path, body }) => {
+    const request = (page: Page, method: string, path: string, body?: object, expectation?: string) => page.evaluate(async ({ method, path, body, expectation }) => {
+      // Test-only direct HTTP calls acquire the current session's record ID.
+      // The UI instead retains its original binding in the workspace.
+      const current = await fetch("/api/auth/get-session", { credentials: "same-origin", cache: "no-store" }).then(r => r.json());
+      const expected = expectation ?? current?.session?.id;
+      const headers = new Headers(body ? { "Content-Type": "application/json" } : undefined);
+      if (typeof expected === "string") headers.set("X-Forestask-Session", expected);
       const r = await fetch(path, { method, credentials: "same-origin", cache: "no-store",
-        headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+        headers, body: body ? JSON.stringify(body) : undefined });
       return { status: r.status, cache: r.headers.get("cache-control"), data: await r.json() };
-    }, { method, path, body });
+    }, { method, path, body, expectation });
     const assertPrivate = async (page: Page) => {
       await heading(page, "Account verified").waitFor();
       assert.equal((await request(page, "GET", assignments)).status, 200);
@@ -329,6 +337,7 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await button(replay.page, "Verify").click();
     await replay.page.getByRole("alert").waitFor();
     assert.equal((await request(replay.page, "GET", assignments)).status, 401);
+    await replay.context.close();
     await delay(11_000);
     const reset = await open();
     await button(reset.page, "Forgot password").click();
@@ -357,6 +366,8 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     assert.equal(await recovery.page.evaluate(() => document.activeElement?.id, null), "account-stage");
     await button(a.page, "Check session again").click();
     await heading(a.page, "Sign in").waitFor();
+    await a.context.close();
+    await recovery.context.close();
     await button(reset.page, "Back to sign in").click();
     await login(reset.page, a.email, replacement);
     await heading(reset.page, "Authenticator code").waitFor();
@@ -371,6 +382,55 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     assert.deepEqual((await request(reset.page, "GET", assignments)).data.assignments.find((row: { id: string }) => row.id === created.id), updated);
     await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
     assert.equal((await request(b.page, "GET", assignments)).status, 200);
+    // Same browser cookie jar, two stale tabs and two accounts with the
+    // exact same assignment ID and version. A version check alone would not
+    // stop the old Alice UI from reopening Bob's completed assignment.
+    await button(b.page, "Complete").click();
+    await b.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    const bobBefore = (await request(b.page, "GET", assignments)).data;
+    assert.equal(bobBefore.assignments[0].id, "same-id");
+    assert.equal(bobBefore.assignments[0].version, 2);
+    const staleWrite = await reset.context.newPage(), staleRead = await reset.context.newPage();
+    await staleWrite.goto(origin + entry);
+    await staleWrite.getByText("Alice private fixture", { exact: true }).waitFor();
+    // Force ordinary read failures while Alice is still active, so the
+    // second old tab presents the existing explicit Refresh control. The
+    // next read goes through the real TLS server with its original binding.
+    let interruptRead = true;
+    await staleRead.route("**/student/progress/assignments", async route => {
+      if (interruptRead) { await route.abort(); }
+      else await route.continue();
+    });
+    await staleRead.goto(origin + entry);
+    await button(staleRead, "Refresh").waitFor();
+    const aliceSessionID = await reset.page.evaluate(async () =>
+      (await fetch("/api/auth/get-session", { cache: "no-store" }).then(r => r.json())).session.id as string, null);
+    await delay(11_000);
+    await button(reset.page, "Sign out").click();
+    await login(reset.page, b.email, password);
+    await heading(reset.page, "Authenticator code").waitFor();
+    await reset.page.getByRole("textbox", { name: "Authenticator code", exact: true }).fill(totp(b.secret));
+    await button(reset.page, "Verify").click();
+    await reset.page.getByText("Bob private fixture", { exact: true }).waitFor();
+    assert.deepEqual((await request(reset.page, "GET", assignments)).data, bobBefore);
+    assert.equal((await request(reset.page, "GET", assignments, undefined, aliceSessionID)).status, 401);
+    assert.equal((await request(reset.page, "GET", "/student/progress/grove", undefined, aliceSessionID)).status, 401);
+    assert.equal((await request(reset.page, "GET", assignments, undefined, "")).status, 401);
+    await staleWrite.getByRole("listitem").filter({ hasText: "Alice private fixture" }).getByRole("button", { name: "Reopen", exact: true }).click();
+    await heading(staleWrite, "Sign in again and complete your second factor.").waitFor();
+    interruptRead = false;
+    await button(staleRead, "Refresh").click();
+    await heading(staleRead, "Sign in again and complete your second factor.").waitFor();
+    for (const tab of [staleWrite, staleRead]) {
+      await tab.getByText("Alice private fixture", { exact: true }).waitFor({ state: "hidden" });
+      await tab.getByText("Bob private fixture", { exact: true }).waitFor({ state: "hidden" });
+      await button(tab, "Check session again").click();
+      await heading(tab, "Sign in again and complete your second factor.").waitFor();
+      await tab.locator("button:not([disabled])").filter({ hasText: "Check session again" }).waitFor();
+      await tab.getByText("Bob private fixture", { exact: true }).waitFor({ state: "hidden" });
+    }
+    assert.deepEqual((await request(b.page, "GET", assignments)).data, bobBefore);
+    assert.deepEqual((await request(reset.page, "GET", assignments)).data, bobBefore);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

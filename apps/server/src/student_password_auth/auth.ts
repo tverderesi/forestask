@@ -126,10 +126,25 @@ export async function createMongoPasswordAuth(client: MongoClient, options: Omit
 type PasswordAuth = ReturnType<typeof createPasswordAuth>;
 
 /** For future private progress wiring only. Never derive identity from request bodies. */
-export async function resolvePasswordStudent(auth: PasswordAuth, headers: Headers) {
+async function verifiedPasswordSession(auth: PasswordAuth, headers: Headers) {
   const session = await auth.api.getSession({ headers });
   if (!session || session.user.emailVerified !== true || session.user.twoFactorEnabled !== true ||
       session.session.mfaVerified !== true || session.user.role !== "student" ||
       session.user.membershipActive !== true) return null;
-  return Object.freeze({ role: "student" as const, accountId: session.user.id });
+  return session;
+}
+export async function resolvePasswordStudent(auth: PasswordAuth, headers: Headers) {
+  const session = await verifiedPasswordSession(auth, headers);
+  return session ? Object.freeze({ role: "student" as const, accountId: session.user.id }) : null;
+}
+
+/** A non-secret session record ID is a consistency precondition, not a
+ * credential. Derive the principal exclusively from the same request's
+ * currently verified cookie. Never resolve an account by the supplied ID. */
+export async function resolveBoundPasswordStudent(auth: PasswordAuth, headers: Headers) {
+  const expected = headers.get("x-forestask-session");
+  if (!expected || !/^[A-Za-z0-9_-]{1,128}$/.test(expected)) return null;
+  const current = await verifiedPasswordSession(auth, headers);
+  return current && current.session.id === expected
+    ? Object.freeze({ role: "student" as const, accountId: current.user.id }) : null;
 }
