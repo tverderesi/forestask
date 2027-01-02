@@ -44,11 +44,12 @@ or modified. The old sign-in and profile pages remain visible in the separate
   [#257](https://github.com/tverderesi/forestask/pull/257). No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
-- [ ] Check whether a separately hosted legacy task store contains real records. If
-  it does, require an owner-approved export, map records to verified accounts,
-  and validate counts, deadlines and earned XP in a dry run before importing.
-  Verify rollback and never import the sample CRA JSON as real student data.
-  See the [legacy data runbook](docs/legacy-assignment-migration.md).
+- [x] Resolve the legacy data decision: on 2027-01-02 the project owner
+  confirmed the old app had no users and migration is unnecessary. Launch
+  new accounts with an empty, separate store; do not import the sample CRA
+  JSON or access or delete legacy records. Retain the
+  [legacy data runbook](docs/legacy-assignment-migration.md) as historical
+  conditional guidance, not an active migration task.
 - [ ] Launch when signed-in students can resume the same assignments and grove across
   devices, and unauthorised accounts cannot access them.
 

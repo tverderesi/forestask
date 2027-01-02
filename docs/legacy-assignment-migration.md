@@ -1,7 +1,13 @@
 # Legacy assignment migration runbook
 
-**Status: unconfirmed source; no live records accessed or changed.** This runbook
-is not approval to export, import, delete, or contact anyone.
+**Decision (2027-01-02): no legacy data migration required.** The project
+owner confirmed the old app had no users. New accounts start fresh in a
+separate store. The sample data remains sample data; do not access, import,
+modify or delete legacy records. This is a product-owner decision, not an
+independent inventory proving every legacy datastore empty.
+
+The remaining runbook describes a conditional, historical migration path. It
+is not active work or approval to export, import, delete, or contact anyone.
 
 ## What the repository establishes
 
