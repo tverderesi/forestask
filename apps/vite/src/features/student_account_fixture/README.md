@@ -61,3 +61,11 @@ the original tabs' denied read/write and reconnect. No write is replayed.
 Revocation remains observed on the next private request, not as an instant
 push notification; this does not prove simultaneous sign-in/challenge races,
 production ingress or real mail, datastore and deployment configuration.
+
+The verified workspace also has an opt-in **My profile** panel. Only first
+name, last name and a fixed local avatar may be edited. It holds draft and
+version in memory, sends the same session expectation as progress, accepts
+only an exact versioned receipt, and requires an explicit reload (discarding
+the old draft) after conflict or uncertain response. A profile 401 hides the
+entire workspace. The profile lives in the disposable progress database,
+separate from Better Auth credentials and identity.
