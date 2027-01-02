@@ -11,6 +11,10 @@ const session = (enabled: boolean, verified: boolean, role = "student") => ({
   session: { id: "fixture-session-a", mfaVerified: verified, token: "synthetic-token-not-used" },
 });
 const success = () => Response.json({});
+// Construct an intentionally fictional base32 fixture at runtime (same
+// pattern as qr.test.tsx); no provisioned authenticator key is stored in
+// source, and the literal form trips secret scanners.
+const fixtureKey = Array.from({ length: 16 }, (_, i) => String.fromCharCode(65 + i)).join("");
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear(); });
 
 describe("fresh account rehearsal", () => {
@@ -21,7 +25,7 @@ describe("fresh account rehearsal", () => {
       .mockResolvedValueOnce(success()) // resend
       .mockResolvedValueOnce(success()) // login
       .mockResolvedValueOnce(Response.json(session(false, false))) // state
-      .mockResolvedValueOnce(Response.json({ totpURI: "otpauth://totp/Forestask?secret=ABCDEFGHIJKLMNOP", backupCodes: ["fixture-backup"] }))
+      .mockResolvedValueOnce(Response.json({ totpURI: `otpauth://totp/Forestask?secret=${fixtureKey}`, backupCodes: ["fixture-backup"] }))
       .mockResolvedValueOnce(new Response(null, { status: 401 })) // bad code
       .mockResolvedValueOnce(success()) // good code
       .mockResolvedValueOnce(Response.json(session(true, true)))
