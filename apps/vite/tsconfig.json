@@ -9,7 +9,7 @@
       "react/*": ["./node_modules/@types/react/*"]
     }
   },
-  "include": ["src", "e2e/enrollment-fixture.tsx", "e2e/profile-fixture.tsx", "e2e/private-progress-fixture.tsx"],
+  "include": ["src", "e2e/enrollment-fixture.tsx", "e2e/profile-fixture.tsx", "e2e/private-progress-fixture.tsx", "e2e/student-account-fixture.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }],
   "types": ["vitest/jsdom", "@testing-library/jest-dom"]
 }
