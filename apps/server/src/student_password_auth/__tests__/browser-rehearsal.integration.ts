@@ -40,6 +40,8 @@ type Locator = {
   waitFor(options?: { state: "visible" | "hidden" }): Promise<void>;
   textContent(): Promise<string | null>;
   first(): Locator;
+  getByRole(role: string, options?: { name?: string; exact?: boolean }): Locator;
+  filter(options: { hasText: string }): Locator;
 };
 type Page = {
   goto(url: string): Promise<unknown>;
@@ -218,12 +220,47 @@ test("actual HTTPS browser accounts isolate cookie-authorized progress and revok
     await a.page.getByText("Alice private fixture", { exact: true }).waitFor();
     await button(a.page, "Complete").click();
     await a.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    // Actual cookie-authorized assignment form, edit, soft delete and undo.
+    await button(a.page, "Add assignment").click();
+    await a.page.getByLabel("Assignment title", { exact: true }).fill("Alice UI fixture");
+    await a.page.getByLabel("Subject", { exact: true }).fill("Fictional math");
+    await a.page.getByLabel("Due date", { exact: true }).fill("2027-03-12");
+    await button(a.page, "Save assignment").click();
+    await a.page.getByText("Alice UI fixture", { exact: true }).waitFor();
+    const created = (await request(a.page, "GET", assignments)).data.assignments.find((row: { title: string }) => row.title === "Alice UI fixture");
+    assert.ok(created && created.version === 1 && created.subject === "Fictional math" && created.due === "2027-03-12");
+    const uiRow = () => a.page.getByRole("listitem").filter({ hasText: "Alice UI fixture" });
+    await uiRow().getByRole("button", { name: "Edit assignment", exact: true }).click();
+    await a.page.getByLabel("Assignment title", { exact: true }).fill("Alice UI fixture edited");
+    await button(a.page, "Save assignment").click();
+    await a.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
+    await uiRow().getByRole("button", { name: "Complete", exact: true }).click();
+    await a.page.getByText("XP: 200 · Trees: 1", { exact: true }).waitFor();
+    await uiRow().getByRole("button", { name: "Delete assignment", exact: true }).click();
+    await button(a.page, "Cancel").click();
+    await a.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
+    await uiRow().getByRole("button", { name: "Delete assignment", exact: true }).click();
+    await button(a.page, "Confirm deletion").click();
+    await a.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    await a.page.getByText("Alice UI fixture edited", { exact: true }).waitFor({ state: "hidden" });
+    await button(a.page, "Undo deletion").click();
+    await a.page.getByText("XP: 200 · Trees: 1", { exact: true }).waitFor();
+    await uiRow().getByRole("button", { name: "Reopen", exact: true }).click();
+    await a.page.getByText("XP: 100 · Trees: 1", { exact: true }).waitFor();
+    await a.page.reload();
+    await a.page.getByText("Alice UI fixture edited", { exact: true }).waitFor();
+    const updated = (await request(a.page, "GET", assignments)).data.assignments.find((row: { id: string }) => row.id === created.id);
+    assert.equal(updated.version, 6);
+    assert.equal(updated.completedAt, null);
+    assert.equal(updated.title, "Alice UI fixture edited");
     const b = await createStudent("bob");
     assert.deepEqual((await request(b.page, "GET", assignments)).data, { assignments: [], xp: 0, trees: 0 });
     assert.equal((await request(b.page, "POST", assignments, { id: "same-id", title: "Bob private fixture" })).status, 201);
     await b.page.reload();
     await b.page.getByText("Bob private fixture", { exact: true }).waitFor();
     await b.page.getByText("Alice private fixture", { exact: true }).waitFor({ state: "hidden" });
+    await b.page.getByText("Alice UI fixture edited", { exact: true }).waitFor({ state: "hidden" });
+    assert.equal((await request(b.page, "PATCH", assignments + "/" + created.id, { type: "delete", expectedVersion: updated.version })).status, 404);
     // Use the actual browser session cookie against the TLS fixture with a
     // wrong Origin. The self-signed certificate is trusted only for this request.
     const cookie = (await a.context.cookies()).map(c => c.name + "=" + c.value).join("; ");

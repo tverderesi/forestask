@@ -117,3 +117,78 @@ test("an old session's grove write is cancelled even if the pending transport re
   expect(read).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Plot 2, tree 1" })).not.toBeInTheDocument();
 });
+
+test("uncertain create refreshes without replay and reuses the same draft ID only on explicit retry", async () => {
+  const empty = { assignments: [], xp: 0, trees: 0 };
+  const read = vi.fn().mockResolvedValue(empty);
+  const createAssignment = vi.fn().mockRejectedValue(new PrivateProgressError("unavailable"));
+  const { rerender } = render(local({ read, setCompleted: vi.fn(), createAssignment, editAssignment: vi.fn(), deleteAssignment: vi.fn(), restoreAssignment: vi.fn() }));
+  fireEvent.click(await screen.findByRole("button", { name: labels.addAssignment }));
+  expect(screen.getByRole("button", { name: labels.saveAssignment })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(labels.assignmentTitle), { target: { value: "Fictional draft" } });
+  fireEvent.click(screen.getByRole("button", { name: labels.saveAssignment }));
+  expect(await screen.findByText(labels.unavailable)).toBeVisible();
+  const first = createAssignment.mock.calls[0][0];
+  expect(createAssignment).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: labels.refresh }));
+  expect(await screen.findByLabelText(labels.assignmentTitle)).toHaveValue("Fictional draft");
+  expect(createAssignment).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: labels.saveAssignment }));
+  await screen.findByText(labels.unavailable);
+  expect(createAssignment.mock.calls[1][0]).toEqual(first);
+  read.mockResolvedValue({ ...empty, assignments: [{ id: first.id, version: 1, title: first.title, subject: "", due: null, completedAt: null }] });
+  fireEvent.click(screen.getByRole("button", { name: labels.refresh }));
+  expect(await screen.findByText("Fictional draft")).toBeVisible();
+  expect(screen.queryByLabelText(labels.assignmentTitle)).not.toBeInTheDocument();
+  expect(createAssignment).toHaveBeenCalledTimes(2);
+  rerender(local({ read: vi.fn().mockResolvedValue(empty), setCompleted: vi.fn() }, 2));
+  expect(await screen.findByText(labels.empty)).toBeVisible();
+  expect(screen.queryByText("Fictional draft")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: labels.addAssignment })).not.toBeInTheDocument();
+});
+
+test("delete requires confirmation and undo sends exactly the acknowledged tombstone version", async () => {
+  const initial = snapshot("Completed assignment", true);
+  const empty = { assignments: [], xp: 0, trees: 0 };
+  const restored = { ...initial, assignments: [{ ...initial.assignments[0], version: 4 }] };
+  const read = vi.fn().mockResolvedValueOnce(initial).mockResolvedValueOnce(empty).mockResolvedValue(restored);
+  const deleteAssignment = vi.fn().mockResolvedValue({ id: "same", version: 3 });
+  const restoreAssignment = vi.fn().mockResolvedValue({ id: "same", version: 4 });
+  const { rerender } = render(local({ read, setCompleted: vi.fn(), createAssignment: vi.fn(), editAssignment: vi.fn(), deleteAssignment, restoreAssignment }));
+  fireEvent.click(await screen.findByRole("button", { name: labels.deleteAssignment }));
+  fireEvent.click(screen.getByRole("button", { name: labels.cancelAssignment }));
+  expect(deleteAssignment).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: labels.deleteAssignment }));
+  fireEvent.click(screen.getByRole("button", { name: labels.confirmDelete }));
+  expect(await screen.findByText(labels.empty)).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("XP: 0 · Trees: 0");
+  expect(deleteAssignment).toHaveBeenCalledExactlyOnceWith({ id: "same", expectedVersion: 2 }, expect.any(AbortSignal));
+  fireEvent.click(screen.getByRole("button", { name: labels.undoDelete }));
+  expect(await screen.findByText("Completed assignment")).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("XP: 100 · Trees: 1");
+  expect(restoreAssignment).toHaveBeenCalledExactlyOnceWith({ id: "same", expectedVersion: 3 }, expect.any(AbortSignal));
+  expect(screen.queryByRole("button", { name: labels.undoDelete })).not.toBeInTheDocument();
+  rerender(local({ read: vi.fn().mockResolvedValue(empty), setCompleted: vi.fn() }, 2));
+  expect(await screen.findByText(labels.empty)).toBeVisible();
+  expect(screen.queryByRole("button", { name: labels.undoDelete })).not.toBeInTheDocument();
+});
+
+test("editing a stale assignment retains the draft but requires reopening against the refreshed version", async () => {
+  const initial = snapshot("Original task");
+  const changed = { ...initial, assignments: [{ ...initial.assignments[0], version: 2, title: "Other device edit" }] };
+  const read = vi.fn().mockResolvedValueOnce(initial).mockResolvedValue(changed);
+  const editAssignment = vi.fn().mockRejectedValue(new PrivateProgressError("stale"));
+  render(local({ read, setCompleted: vi.fn(), createAssignment: vi.fn(), editAssignment, deleteAssignment: vi.fn(), restoreAssignment: vi.fn() }));
+  fireEvent.click(await screen.findByRole("button", { name: labels.editAssignment }));
+  fireEvent.change(screen.getByLabelText(labels.assignmentTitle), { target: { value: "My unsaved change" } });
+  fireEvent.click(screen.getByRole("button", { name: labels.saveAssignment }));
+  await screen.findByText(labels.stale);
+  fireEvent.click(screen.getByRole("button", { name: labels.refresh }));
+  expect(await screen.findByLabelText(labels.assignmentTitle)).toHaveValue("My unsaved change");
+  expect(screen.getByRole("alert")).toHaveTextContent(labels.editorStale);
+  expect(screen.getByRole("button", { name: labels.saveAssignment })).toBeDisabled();
+  expect(editAssignment).toHaveBeenCalledExactlyOnceWith({ id: "same", expectedVersion: 1, title: "My unsaved change", subject: "", due: null }, expect.any(AbortSignal));
+  fireEvent.click(screen.getByRole("button", { name: labels.cancelAssignment }));
+  fireEvent.click(screen.getByRole("button", { name: labels.editAssignment }));
+  expect(screen.getByLabelText(labels.assignmentTitle)).toHaveValue("Other device edit");
+});

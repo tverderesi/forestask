@@ -29,7 +29,10 @@ zone and manual-key fallback; the credential is never put in an external URL
 or storage. `qrcode-generator` 2.0.4 (MIT) encodes the exact server-issued ASCII
 URI, and test-only `jsqr` 1.4.0 (Apache-2.0) independently decodes rasterized
 rendered pixels. The real browser verifies visibility and removal after MFA.
-Add private assignment creation/edit/delete
-and undo controls; the fixture verifies current completion and service contracts.
+Private assignment creation/edit/confirm-delete/undo now use the existing
+validated versioned cookie transport, with stable draft identity, explicit refresh
+after uncertain writes, and XP from the server snapshot. The two-account browser
+rehearsal verifies the real controls and cross-owner denial. Undo is a single
+acknowledged tombstone receipt in memory only, not a historical trash view.
 No real email, accounts, external QR service, production datastore or public
 route should be used until the explicit rollout gate is satisfied.

@@ -6,6 +6,8 @@ data, or credential persistence. The public demo does not import it.
 | State | Event | Result |
 | --- | --- | --- |
 | New fixture session | Connect or reconnect | Remount the provider and read current progress |
+| Ready (cookie-account fixture only) | Add/edit | Validate title, subject and date; stable draft ID or exact displayed assignment version; no optimistic XP or automatic mutation replay |
+| Ready (cookie-account fixture only) | Confirm delete → undo | Acknowledged tombstone receipt only; restore exact ID/version once; reread authoritatively, no guessed version |
 | Ready | Complete or reopen | Send one assignment write, then read authoritative XP and earned plots |
 | Ready | Choose a tree, then a destination | Send one versioned grove move. The fixture API resolves swaps; reread progress and layout. |
 | Selected | Choose the same tree or press Escape | Clear selection without sending a write. |
@@ -40,3 +42,17 @@ the placement. Changing accounts and expired sessions hide the complete old
 view. The opt-in signed proof uses two isolated 390px browser contexts, verifies
 reconnect, a stale write plus explicit refresh without replay, and reads the
 final per-owner layouts from disposable MongoDB.
+
+The signed and in-memory completion-only fixtures intentionally do not advertise
+creation/editing. The separate cookie-account UI exposes add, edit, confirm
+soft-delete and undo. New drafts keep a single locally generated UUID in memory
+across unclear replies; a refresh never replays a write, and seeing that ID means
+the existing server row is used instead of generating a replacement. Edit
+retains the unsaved draft across a refresh but refuses a stale version until
+the user closes/reopens the latest row. Undo is only the last acknowledged
+deletion version in the current mounted session, not a historical recycle bin;
+unknown deletion or restore replies require refresh and cannot be automatically
+retried. A successful deletion of a completed task reduces XP, restore recovers
+its original status. Session remount discards drafts and undo. The two-account
+HTTPS browser rehearsal exercises actual forms/mutations, XP and owner denial
+on isolated disposable Mongo storage; no real student account or public route.
