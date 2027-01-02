@@ -1,0 +1,52 @@
+# Fresh student account candidate
+
+The approved method is email/password and authenticator-app TOTP 2FA with
+single-use recovery codes. The old app has no migration requirement. Use
+[Better Auth](https://better-auth.com/docs/authentication/email-password) and its
+[2FA plugin](https://better-auth.com/docs/plugins/2fa); the app does not implement
+password hashing, token/cookie signing, or TOTP verification itself. Library telemetry is disabled.
+
+## PStack contract
+
+Follow the [shared verification guide](https://github.com/tverderesi/arch_docs/blob/main/verification-pstack.md).
+
+| Entry | State owner | Invariant | Observable proof |
+| --- | --- | --- | --- |
+| Register and verify email | Better Auth account + injected mail delivery | A supplied role or membership flag cannot elevate access; no verified email, no sign-in. | Synthetic signup attempts to specify admin, gets student, then cannot sign in until the captured verification link is used. |
+| Password sign-in / TOTP enrollment | Better Auth session + server-owned `mfaVerified` | Private access needs both verified email and a successful second-factor challenge for this exact session. Enrollment cannot elevate earlier password-only sessions. | Actual library handler, two pre-enrollment sessions, enrollment verification, trusted-device rejection, sibling denial, second-device challenge and invalid TOTP rejection. |
+| Recovery | Better Auth one-time backup codes and password-reset flow | A used backup code cannot be replayed; password reset revokes sessions and is not a 2FA bypass. | Login with recovery code, retry it, reset via captured email, re-authenticate with password + TOTP, sign out. |
+| Private account authorization | `resolvePasswordStudent` | Only an active server-owned student role, verified email and MFA-verified session maps to an immutable account ID. No request-body identity, token in local storage, or legacy GraphQL role inference. | Session journey checks that denied and revoked sessions return null, and successful devices share the same internal account while a second student has a distinct account. |
+| Durable auth store | Dedicated Mongo `forestask_auth_v1` with required unique indexes | No default/legacy database; fail readiness without full unique email/session/rate-limit indices. | Same actual auth journey on disposable loopback replica set; rejects missing indices, verifies persisted account count, no external service. |
+
+The account surface deliberately denies authenticator disabling, seed retrieval,
+backup-code regeneration, and unrelated auth endpoints until those recovery
+flows are explicitly designed. No trusted-device bypass in this first slice.
+An email-verified password session can enroll a factor but cannot access private
+progress. A successful TOTP or recovery-code challenge elevates only the new
+session; the role and membership are server-owned. Sessions expire after eight
+hours and are not extended by a cookie cache. The signed-in progress adapter,
+profile screens and transport remain to be wired.
+
+## Checks and rollout boundary
+
+```sh
+corepack pnpm@8.15.9 --filter forestask-server exec \
+  node --import tsx --test src/student_password_auth/__tests__/password-auth.test.ts
+```
+
+CI additionally runs this journey with the existing disposable loopback
+replica set (`MIGRATION_REHEARSAL_PORT`). The Mongo case verifies the exact
+fixture replica set name and requires an untouched auth database before any
+fixture index is created. No production URI, actual user, or real email is used.
+
+Before public enablement, provide a separate least-privilege auth datastore
+and pre-provision the unique indices, a strong managed secret, approved
+verification/reset email sender, exact HTTPS same-origin routing, verified
+client IP at the trusted ingress (strip incoming copies of the internal
+header before setting it), and an account-retention/backup and recovery policy.
+Prove cookie/CSRF handling, concurrent enrollment/recovery/rate limits and
+private progress across two browser contexts/owners through that real transport.
+Provisioning and participant invitations require the selected environment and
+approved email configuration. The existing public demo and old server remain
+unchanged; this module is intentionally not mounted and does not authorize a
+live rollout. No production records or credentials are required for tests.

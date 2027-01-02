@@ -44,6 +44,10 @@ or modified. The old sign-in and profile pages remain visible in the separate
   [#257](https://github.com/tverderesi/forestask/pull/257). No live account storage is connected yet.
 - [ ] Port sign-in, onboarding, and profile to Vite with real server-side role checks.
   Handle loading, expired sessions, empty assignments, and save failures.
+  The selected new-account method is verified email/password with authenticator-app
+  TOTP 2FA and recovery codes. The [unmounted account candidate](apps/server/src/student_password_auth/README.md)
+  verifies enrollment and per-session MFA before private access; real mail,
+  deployment and signed-in UI/storage wiring remain separate gates.
 - [x] Resolve the legacy data decision: on 2027-01-02 the project owner
   confirmed the old app had no users and migration is unnecessary. Launch
   new accounts with an empty, separate store; do not import the sample CRA
