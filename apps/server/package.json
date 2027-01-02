@@ -37,7 +37,7 @@
     "jsonwebtoken": "^9.0.3",
     "jwt-decode": "^4.0.0",
     "moment": "^2.31.0",
-    "mongodb": "6.21.0",
+    "mongodb": "7.9.0",
     "mongoose": "^8.24.7",
     "react-datepicker": "^6.6.0",
     "winston": "^3.19.0",
